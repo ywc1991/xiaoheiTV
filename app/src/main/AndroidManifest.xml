@@ -28,7 +28,20 @@
         android:label="小黑TV"
         android:supportsRtl="true"
         android:theme="@style/Theme.XiaoHeiTV"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="true"
+        android:appCategory="video"
+        android:largeHeap="true"
+        android:enableOnBackInvokedCallback="false">
+    <!-- appCategory：API 26+ 才生效，Google TV / Android TV 据此把应用归到「影视」，
+         低版本系统直接忽略。
+         largeHeap：这台电视的 Java 堆上限只有 192MB，已经被字幕渲染和后台落盘撑满过两次，
+         直接 OOM 闪退。申请大堆能把上限抬到 256~512MB，属于「减震」——真正治本的是
+         运行时内存闸门（MemoryGuard 在堆用到 70% 就停预播）。
+         注意：largeHeap 会让 GC 更懒，所以 MemoryGuard 里额外加了一道 160MB 的绝对闸门，
+         不因为上限变高就放任堆无限涨。
+         enableOnBackInvokedCallback：显式关闭 Android 13+ 的预测性返回，
+         让返回键仍然走 onBackPressed 老路径，避免遥控器返回键与自绘返回逻辑打架。
+         这几个属性在低版本系统上都只是被忽略，不会引起安装或运行问题。 -->
 
         <activity
             android:name=".MainActivity"
@@ -59,6 +72,21 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- 影视模块：Netflix 风格的海报浏览 + 用户自填片源，独立于直播。
+             exported 由构建开关决定：debug=true（adb 可直进调试）、release=false（正式版不可外部拉起）。
+             release 包入口在 MainActivity 里由 BuildConfig.MOVIE_ENABLED 一并隐藏。 -->
+        <activity
+            android:name=".ui.MovieActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|layoutDirection|locale|mcc|mnc|touchscreen|navigation"
+            android:exported="${movieExported}" />
+
+        <!-- 崩溃报告：老电视抓不到 logcat，闪退后冷启动直接把堆栈摊在屏幕上 -->
+        <activity
+            android:name=".CrashReportActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.NoTitleBar.Fullscreen" />
 
         <!-- 隐藏的线路自检页：adb shell am start -n com.xiaohei.tv/.ProbeActivity -->
         <activity

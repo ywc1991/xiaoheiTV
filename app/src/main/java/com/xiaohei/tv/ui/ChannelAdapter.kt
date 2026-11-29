@@ -94,12 +94,14 @@ class ChannelAdapter(
         fun bind(c: Channel) {
             val isFav = c.name in favorites
             star.visibility = if (isFav) View.VISIBLE else View.GONE
-            name.text = c.name
+            name.text = c.displayName.ifEmpty { c.name }
             // 第二行只放「有用的信息」：优先节目名，其次线路数；都没有就整行隐藏，别留空占位
             val epgTitle = epg[EpgRepository.normalize(c.name)]?.current?.title
             val metaText = when {
                 // 播客节目行：第二行放作者，比「几条线路」有用得多
                 c.isPodcast -> c.subtitle.ifEmpty { "播客" }
+                // 导航/入口项（如地方频道的省份）：无线路但有副标题，显示「N 个频道」
+                c.urls.isEmpty() && c.subtitle.isNotEmpty() -> c.subtitle
                 !epgTitle.isNullOrEmpty() -> epgTitle
                 c.isAudio -> "网络电台"
                 c.urls.size > 1 -> "${c.urls.size} 条线路"
@@ -109,8 +111,10 @@ class ChannelAdapter(
             meta.visibility = if (metaText.isEmpty()) View.GONE else View.VISIBLE
             // 重绘后按当前焦点状态恢复颜色（重绘不会触发 FocusChangeListener）
             meta.setTextColor(metaColor(itemView.isFocused))
+            // 省份等导航项不是直播台，不显示「● 直播」角标
+            val isNavEntry = c.urls.isEmpty() && c.subtitle.isNotEmpty()
             badge.text = if (c.isPodcast) "● 播放中" else "● 直播"
-            badge.visibility = if (c.name == playingName) View.VISIBLE else View.GONE
+            badge.visibility = if (!isNavEntry && c.name == playingName) View.VISIBLE else View.GONE
             itemView.isActivated = c.name == playingName
             // 优先使用打包的高清台标，未命中则回退 M3U 里的网络台标
             val src = LogoAssets.logoPath(logo.context, c.name) ?: c.logo

@@ -34,6 +34,8 @@ object CrashGuard {
     private const val KEY_LAST = "lastAt"
     private const val KEY_MANUAL = "manual"
     private const val KEY_DECODER_FAIL = "decoderFail"
+    /** 已经展示过的崩溃文件时间，避免每次启动都弹报告 */
+    private const val KEY_SEEN = "seenAt"
     private const val WINDOW_MS = 10 * 60 * 1000L
     private const val CRASHES_PER_STEP = 2
     private const val MAX_LEVEL = 2
@@ -67,44 +69,69 @@ object CrashGuard {
             runCatching { record(app, thread, error) }
             previous?.uncaughtException(thread, error)
         }
-        val c = app.applicationContext
+        // 捕获器会被提前到 Application.attachBaseContext 安装，那一刻
+        // getApplicationContext() 还是 null，必须直接用传入的 base Context。
+        val c = app.applicationContext ?: app
         Log.i(TAG, "stability level=${level(c)} slots=${slotCount(c)} ${deviceInfo(c)}")
     }
 
     private fun record(app: Context, thread: Thread, error: Throwable) {
-        val sw = StringWriter()
-        error.printStackTrace(PrintWriter(sw))
-        val stack = sw.toString()
+        // 生成堆栈本身就分配不少内存；崩溃原因如果是 OOM，这一步很可能再抛一次。
+        // 兜住它，让后面的「降级 + 落盘」还有机会执行——否则就是「崩了但没降级」。
+        val stack = runCatching {
+            val sw = StringWriter()
+            error.printStackTrace(PrintWriter(sw))
+            sw.toString()
+        }.getOrDefault("(堆栈生成失败，可能是内存不足)")
 
         val p = prefs(app)
         val now = System.currentTimeMillis()
         val withinWindow = now - p.getLong(KEY_LAST, 0L) <= WINDOW_MS
         var count = (if (withinWindow) p.getInt(KEY_COUNT, 0) else 0) + 1
         var lv = p.getInt(KEY_LEVEL, 0).coerceIn(0, MAX_LEVEL)
-        if (count >= CRASHES_PER_STEP && lv < MAX_LEVEL) {
+        // 内存打满和「偶发解码失败」不是一回事：堆一旦被撑到上限，同一条路径下次还会崩，
+        // 而且任何线程都可能先炸（现场两次分别是字幕线程和落盘线程）。所以 OOM 一次
+        // 就直接降一级，不等凑满两次——少一路预播的代价远小于再崩一次。
+        if (error is OutOfMemoryError && lv < MAX_LEVEL) {
+            lv++
+            count = 0
+            Log.e(TAG, "OutOfMemoryError，立即降级到 level=$lv（预播槽 ${if (lv >= 2) 0 else 1}）")
+        } else if (count >= CRASHES_PER_STEP && lv < MAX_LEVEL) {
             lv++
             count = 0
             Log.e(TAG, "stability 连续崩溃，自动降级到 level=$lv（预播槽 ${if (lv >= 2) 0 else 1}）")
         }
-        // 崩溃路径必须同步落盘，apply() 是异步的，进程马上就没了
-        p.edit()
-            .putInt(KEY_COUNT, count)
-            .putLong(KEY_LAST, now)
-            .putInt(KEY_LEVEL, lv)
-            .commit()
-
-        val text = buildString {
-            append("time=").append(fmt.format(Date(now))).append('\n')
-            append("device=").append(DeviceProfile.summary(app)).append('\n')
-            append("slots=").append(slotCount(app)).append('\n')
-            append("thread=").append(thread.name).append('\n')
-            append("channel=").append(lastChannel).append('\n')
-            append("phase=").append(lastPhase).append('\n')
-            append("level=").append(lv).append(" crashInWindow=").append(count).append('\n')
-            append('\n').append(stack.take(60_000))
+        // 崩溃路径必须同步落盘，apply() 是异步的，进程马上就没了。
+        // OOM 状态下这一步也可能分配失败，降级信息写不进去就等于没降级，所以单独兜一层。
+        runCatching {
+            p.edit()
+                .putInt(KEY_COUNT, count)
+                .putLong(KEY_LAST, now)
+                .putInt(KEY_LEVEL, lv)
+                .commit()
         }
 
-        runCatching {
+        val text = runCatching {
+            buildString {
+                append("time=").append(fmt.format(Date(now))).append('\n')
+                append("device=").append(DeviceProfile.summary(app)).append('\n')
+                append("slots=").append(slotCount(app)).append('\n')
+                // OOM 类崩溃最需要知道「崩之前堆已经用掉多少」。堆上限、build 分支、
+                // 以及是不是老机器，光看堆栈判断不出来，这一行补上就不用再猜。
+                val rt = Runtime.getRuntime()
+                append("heap=")
+                    .append((rt.totalMemory() - rt.freeMemory()) / (1024 * 1024)).append("MB used / ")
+                    .append(rt.maxMemory() / (1024 * 1024)).append("MB max")
+                    .append('\n')
+                append("thread=").append(thread.name).append('\n')
+                append("channel=").append(lastChannel).append('\n')
+                append("phase=").append(lastPhase).append('\n')
+                append("level=").append(lv).append(" crashInWindow=").append(count).append('\n')
+                append('\n').append(stack.take(60_000))
+            }
+        }.getOrNull()
+
+        if (text != null) runCatching {
             val dir = File(app.filesDir, "crashes")
             if (!dir.exists()) dir.mkdirs()
             File(dir, "crash-${now}.txt").writeText(text)
@@ -134,6 +161,14 @@ object CrashGuard {
             .apply()
 
     fun crashCount(c: Context): Int = prefs(c).getInt(KEY_COUNT, 0)
+
+    /** 已保存的崩溃报告份数 */
+    fun crashFiles(c: Context): Int = runCatching {
+        File(c.filesDir, "crashes").listFiles()?.size ?: 0
+    }.getOrDefault(0)
+
+    /** 最近一次崩溃的时间戳；0 表示从来没有 */
+    fun lastCrashAt(c: Context): Long = runCatching { newest(c)?.lastModified() ?: 0L }.getOrDefault(0L)
 
     /**
      * 本次启动要创建几个预播槽。
@@ -178,6 +213,26 @@ object CrashGuard {
     }
 
     fun deviceInfo(c: Context): String = DeviceProfile.summary(c)
+
+    /**
+     * 老电视现场日志拿不到：崩溃后下次冷启动直接把堆栈摊在屏幕上，
+     * 用户拍照即可反馈。只在「新崩溃」时弹一次，close 后不再重复。
+     * 用 Handler 延后到主线程队列，等 Activity 都起来后再置顶，避免被启动页盖住。
+     */
+    fun showPendingReport(c: Context) {
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            val f = newest(c) ?: return@post
+            val p = prefs(c)
+            if (f.lastModified() <= p.getLong(KEY_SEEN, 0L)) return@post
+            p.edit().putLong(KEY_SEEN, f.lastModified()).commit()
+            runCatching {
+                c.startActivity(
+                    android.content.Intent(c, CrashReportActivity::class.java)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        }
+    }
 
     /** 最近一次崩溃的摘要，给「关于」页显示 */
     fun recentSummary(c: Context): String {

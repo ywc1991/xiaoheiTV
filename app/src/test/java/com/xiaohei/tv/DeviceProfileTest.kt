@@ -46,6 +46,28 @@ class DeviceProfileTest {
     }
 
     @Test
+    fun `安卓4点1到4点3不论硬件参数一律保守档`() {
+        // API16~18 的 isLowRamDevice(19) 与 MediaCodecList(21) 都取不到，
+        // 硬件事实天然残缺，索性一律保守档。
+        for (sdk in listOf(16, 17, 18)) {
+            val v = DeviceProfile.classify(
+                facts(
+                    manufacturer = "Hisense", model = "LED42", release = "4.1.2",
+                    sdk = sdk, totalMemMb = 4096L, memoryClassMb = 256, decoders = 8
+                )
+            )
+            assertEquals("API$sdk 应进保守档", DeviceProfile.Tier.CONSERVATIVE, v.tier)
+            assertTrue("API$sdk 应命中低版本规则", v.reason.contains("API$sdk"))
+        }
+    }
+
+    @Test
+    fun `安卓4点4及以上不再因版本被降档`() {
+        val v = DeviceProfile.classify(facts(sdk = 19, totalMemMb = 4096L, memoryClassMb = 256, decoders = 8))
+        assertEquals(DeviceProfile.Tier.STANDARD, v.tier)
+    }
+
+    @Test
     fun `新电视 4GB Android10 保持标准档_切台速度不受影响`() {
         val v = DeviceProfile.classify(facts())
         assertEquals(DeviceProfile.Tier.STANDARD, v.tier)

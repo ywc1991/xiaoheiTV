@@ -37,8 +37,7 @@ class SettingsActivity : Activity() {
 
     /** 与 MainActivity 一致：钳制系统超大字体，避免设置页文字撑破卡片布局 */
     override fun attachBaseContext(newBase: Context) {
-        val fixed = com.xiaohei.tv.DisplayCompat.correctedConfig(newBase.resources.configuration)
-        super.attachBaseContext(if (fixed != null) newBase.createConfigurationContext(fixed) else newBase)
+        super.attachBaseContext(com.xiaohei.tv.DisplayCompat.wrap(newBase))
     }
 
     private data class Row(val title: String, val desc: String, val action: () -> Unit)
@@ -247,13 +246,13 @@ class SettingsActivity : Activity() {
         val lv = CrashGuard.level(this)
         val slots = CrashGuard.slotCount(this)
         val conservative = DeviceProfile.isConservative(this@SettingsActivity)
+        val lastCrash = CrashGuard.recentSummary(this@SettingsActivity)
         val stability = buildString {
             append("\n\n运行状态：")
             append(if (lv == 0 && !conservative) "标准（预播 $slots 路）"
             else "兼容模式（预播 $slots 路，减少解码器占用）")
             append("\n设备：").append(CrashGuard.deviceInfo(this@SettingsActivity))
-            val last = CrashGuard.recentSummary(this@SettingsActivity)
-            if (last.isNotEmpty()) append("\n最近一次异常：").append(last)
+            if (lastCrash.isNotEmpty()) append("\n最近一次异常：").append(lastCrash)
         }
         val dlg = AlertDialog.Builder(this)
             .setTitle("关于小黑TV")
@@ -267,6 +266,20 @@ class SettingsActivity : Activity() {
                     stability
             )
             .setPositiveButton("知道了", null)
+        // 崩溃报告页原来只在「崩过之后的下一次冷启动」自动弹一次，错过了就再也看不到。
+        // 补一个手动入口：不用等下一次崩溃，随时能把最近那次堆栈调出来拍照反馈。
+        if (lastCrash.isNotEmpty()) {
+            dlg.setNegativeButton("查看崩溃详情") { _, _ ->
+                runCatching {
+                    startActivity(
+                        android.content.Intent(
+                            this@SettingsActivity,
+                            com.xiaohei.tv.CrashReportActivity::class.java
+                        )
+                    )
+                }
+            }
+        }
         if (lv > 0 || CrashGuard.manual(this) >= 0 || conservative) {
             dlg.setNeutralButton("恢复标准模式") { _, _ ->
                 if (lv > 0) CrashGuard.reset(this)

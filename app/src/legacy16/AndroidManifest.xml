@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 仅 legacy16 flavor 生效（Android 4.1 / 4.2，API 16/17）。
+
+     Media3 1.4.1 自己声明 minSdk 19，其它 androidx 库也各自声明了 19 左右的门槛。
+     这些库对 16/17 的「缺口」主要是 19 才有的 Java API 糖（Objects.requireNonNull 之类）
+     和个别被 SDK_INT 判断包住的新方法，实际运行路径在 16 上能走通——但只有靠
+     overrideLibrary 关掉清单合并检查才装得进去。mainstream / legacy18 都没有这段，
+     拿到手的包与改动前逐字节一致。 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-sdk tools:overrideLibrary="androidx.media3.exoplayer,androidx.media3.exoplayer.hls,androidx.media3.ui,androidx.media3.common,androidx.media3.datasource,androidx.media3.datasource.rtmp,androidx.media3.decoder,androidx.media3.container,androidx.media3.database,androidx.media3.extractor,androidx.media,androidx.media3.exoplayer.dash,androidx.media3.exoplayer.rtsp,androidx.media3.exoplayer.smoothstreaming,androidx.core,androidx.recyclerview,androidx.annotation,androidx.multidex,androidx.customview,androidx.loader,androidx.viewpager,androidx.viewpager2" />
+
+</manifest>

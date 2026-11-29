@@ -13,12 +13,14 @@
 
     <!-- 列表项尺寸默认是「手机」值（紧凑）。电视由 values-sw500dp 覆盖回原值，
          保证手机缩小一半不会影响电视。行高 34dp 下两行文字(12sp+9sp+3dp)刚好放得下。 -->
-    <dimen name="item_height">34dp</dimen>
+    <dimen name="item_height">40dp</dimen>
     <dimen name="group_height">28dp</dimen>
     <dimen name="logo_size">26dp</dimen>
-    <dimen name="text_channel">12sp</dimen>
-    <dimen name="text_group">12sp</dimen>
+    <dimen name="text_channel">16sp</dimen>
+    <dimen name="text_group">14sp</dimen>
     <dimen name="text_meta">9sp</dimen>
+    <!-- 左侧分组栏频道数量角标专用（右侧频道副标题仍用 text_meta） -->
+    <dimen name="text_group_count">11sp</dimen>
     <!-- 徽标/星标小字：电视跟着主字号一起放大 -->
     <dimen name="text_badge">10sp</dimen>
 
@@ -26,4 +28,6 @@
     <dimen name="settings_pad_horizontal">20dp</dimen>
     <dimen name="settings_pad_top">24dp</dimen>
     <dimen name="settings_title">26sp</dimen>
+    <!-- 影视海报墙高度：电视上稍高，手机上收紧 -->
+    <dimen name="movie_rail_height">300dp</dimen>
 </resources>

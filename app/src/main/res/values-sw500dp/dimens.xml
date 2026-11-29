@@ -10,15 +10,19 @@
 
     <!-- 电视列表项恢复原始宽松尺寸。默认资源已改成手机紧凑值，
          这里必须显式覆盖，确保手机上缩小一半绝不影响电视（横屏命中本文件）。 -->
-    <dimen name="item_height">34dp</dimen>
+    <dimen name="item_height">40dp</dimen>
     <dimen name="group_height">28dp</dimen>
     <dimen name="logo_size">26dp</dimen>
     <!-- 用户确认：左右两栏字号回到原来的 12sp（「还是原来12吧」）。
          这里显式写成与默认 values 相同的 12sp，而不是删掉覆盖项——
          这样以后单独调手机字号时，电视不会跟着变，两边仍然隔离。
          行高/台标同为默认一组（34/28/26），辅助信息 9sp。 -->
-    <dimen name="text_channel">12sp</dimen>
-    <dimen name="text_group">12sp</dimen>
+    <dimen name="text_channel">16sp</dimen>
+    <dimen name="text_group">14sp</dimen>
     <dimen name="text_meta">9sp</dimen>
+    <!-- 左侧分组栏频道数量角标专用（右侧频道副标题仍用 text_meta） -->
+    <dimen name="text_group_count">11sp</dimen>
     <dimen name="text_badge">10sp</dimen>
+    <!-- 影视海报墙高度：电视上稍高，手机上收紧 -->
+    <dimen name="movie_rail_height">260dp</dimen>
 </resources>

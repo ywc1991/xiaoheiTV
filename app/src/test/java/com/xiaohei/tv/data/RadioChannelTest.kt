@@ -196,8 +196,9 @@ class RadioChannelTest {
         assertTrue("找不到内置频道清单", f != null)
         val radio = M3uParser.parse(f!!.readText()).filter { it.isAudio }
         // 用户后来要求摘掉北京、上海以及各省市地方台，music 里只剩国家级 + 网络台。
+        // 之后又因 AsiaFM 亚洲音乐台（qingting 64k）卡顿，一并移除。
         val music = listOf(
-            "音乐之声", "AsiaFM亚洲音乐台", "891音乐台"
+            "音乐之声", "891音乐台"
         )
         val names = radio.map { it.name }.toSet()
         val missing = music.filter { it !in names }
@@ -228,7 +229,8 @@ class RadioChannelTest {
         val back = removed.filter { it in names }
         assertTrue("这些台应已摘除：$back", back.isEmpty())
         // 2.20.1 之后按用户要求补入「上海戏剧曲艺广播」，从 8 增至 9。
-        assertEquals("广播分组应正好 9 个台，实际 ${names.size}", 9, names.size)
+        // 之后按用户要求移除「AsiaFM亚洲音乐台」（qingting 64k 线路卡顿），回落到 8。
+        assertEquals("广播分组应正好 8 个台，实际 ${names.size}", 8, names.size)
     }
 
     @Test

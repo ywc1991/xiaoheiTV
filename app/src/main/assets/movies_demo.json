@@ -1,0 +1,106 @@
+{
+  "_说明": "这是示例片库，只含公开的官方测试流，用来演示界面。请把它复制到 /sdcard/Android/data/com.xiaohei.tv/files/movies.json 后改成你自己的片源。poster/backdrop 支持 local://1..6 内置渐变图，也支持 http(s) 图片地址。",
+  "rows": [
+    {
+      "title": "热门推荐",
+      "movies": [
+        {
+          "id": "bbb",
+          "title": "大雄兔",
+          "poster": "local://1",
+          "backdrop": "local://1",
+          "year": "2008",
+          "duration": "10 分钟",
+          "rating": "9.1",
+          "genres": ["动画", "短片"],
+          "description": "Blender 基金会制作的开源动画短片。一只蓝色兔子在森林里追逐两只蝴蝶的故事。这是公开测试流，用于演示影视模块。",
+          "episodes": [
+            { "title": "正片", "urls": ["https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"] }
+          ]
+        },
+        {
+          "id": "sintel",
+          "title": "辛特尔",
+          "poster": "local://2",
+          "backdrop": "local://2",
+          "year": "2010",
+          "duration": "15 分钟",
+          "rating": "9.3",
+          "genres": ["动画", "奇幻"],
+          "description": "Blender 基金会的开源 3D 动画短片，讲述一位女子寻找失散幼龙的旅程。",
+          "episodes": [
+            { "title": "正片", "urls": ["https://test-streams.mux.dev/sintel/master.m3u8"] }
+          ]
+        },
+        {
+          "id": "tears",
+          "title": "钢铁之泪",
+          "poster": "local://3",
+          "backdrop": "local://3",
+          "year": "2012",
+          "duration": "12 分钟",
+          "rating": "8.8",
+          "genres": ["科幻", "短片"],
+          "description": "Blender 基金会开源的科幻短片，地球末日背景下的人类故事。",
+          "episodes": [
+            { "title": "正片", "urls": ["https://test-streams.mux.dev/pts_shift/master.m3u8"] }
+          ]
+        },
+        {
+          "id": "elephants",
+          "title": "大象梦",
+          "poster": "local://4",
+          "backdrop": "local://4",
+          "year": "2006",
+          "duration": "11 分钟",
+          "rating": "8.6",
+          "genres": ["动画", "奇幻"],
+          "description": "Blender 基金会第一部开源动画长片，梦境中的父子冒险。",
+          "episodes": [
+            { "title": "正片", "urls": ["https://test-streams.mux.dev/elephants_dream/master.m3u8"] }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "连续剧示例",
+      "movies": [
+        {
+          "id": "demo-series",
+          "title": "测试剧集",
+          "poster": "local://5",
+          "backdrop": "local://5",
+          "year": "2026",
+          "duration": "更新中",
+          "rating": "—",
+          "genres": ["示例", "多集"],
+          "description": "演示多集结构：每集可配多条线路，播放失败会自动换下一条。把这里换成你自己的剧集即可。",
+          "episodes": [
+            { "title": "第 1 集", "urls": ["https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"] },
+            { "title": "第 2 集", "urls": ["https://test-streams.mux.dev/sintel/master.m3u8"] },
+            { "title": "第 3 集", "urls": ["https://test-streams.mux.dev/elephants_dream/master.m3u8"] }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "我的收藏位",
+      "movies": [
+        {
+          "id": "my-slot",
+          "title": "在这里填你的片源",
+          "poster": "local://6",
+          "backdrop": "local://6",
+          "year": "—",
+          "duration": "—",
+          "rating": "—",
+          "genres": ["自定义"],
+          "description": "把 movies.json 放进 /sdcard/Android/data/com.xiaohei.tv/files/ 后，这一格就会变成你的片子。格式见应用内「片源说明」。",
+          "episodes": [
+            { "title": "正片", "urls": ["https://test-streams.mux.dev/pts_shift/master.m3u8"] }
+          ]
+        }
+      ]
+    }
+  ]
+}

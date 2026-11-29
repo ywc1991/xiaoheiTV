@@ -46,6 +46,8 @@
 
     <!-- ===== 强调色：只出现在小面积 ===== -->
     <color name="accent">#FF0A84FF</color>
+    <!-- 影视模块品牌红：只在片头 logo 与「播放」按钮上小面积使用 -->
+    <color name="movie_brand_red">#FFE50914</color>
     <color name="live_red">#FFFF453A</color>
     <color name="gold">#FFFFD60A</color>
 

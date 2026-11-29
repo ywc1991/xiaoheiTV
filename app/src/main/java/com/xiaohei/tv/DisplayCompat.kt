@@ -2,6 +2,7 @@ package com.xiaohei.tv
 
 import android.content.Context
 import android.content.res.Configuration
+import android.os.Build
 import android.util.DisplayMetrics
 import kotlin.math.max
 import kotlin.math.min
@@ -56,6 +57,29 @@ object DisplayCompat {
         val out = Configuration(base)
         out.fontScale = fixed
         return out
+    }
+
+    /**
+     * 各 Activity 的 attachBaseContext 统一走这里：把收敛后的 Configuration 真正套上去。
+     *
+     * - API 17+（4.2 起）：`createConfigurationContext` 返回独立的资源副本，最干净，
+     *   不会影响同进程其它 Context。
+     * - API 16（4.1）：**没有** createConfigurationContext（ResourcesManager 那时还是
+     *   进程级的），只能退回 `updateConfiguration` 直接改进程资源。方法虽已 deprecated，
+     *   但这是 4.1 上唯一能改掉 fontScale 的手段，且我们只改 fontScale 一项。
+     *
+     * fontScale 本来就正常（1.0）时原样返回 base，零开销、零副作用。
+     */
+    fun wrap(base: Context): Context {
+        val fixed = correctedConfig(base.resources.configuration) ?: return base
+        if (Build.VERSION.SDK_INT >= 17) {
+            return runCatching { base.createConfigurationContext(fixed) }.getOrElse { base }
+        }
+        runCatching {
+            @Suppress("DEPRECATION")
+            base.resources.updateConfiguration(fixed, base.resources.displayMetrics)
+        }
+        return base
     }
 
     /** 调试摘要：把实际生效的缩放写进启动日志，方便别人家的电视回传现场信息 */

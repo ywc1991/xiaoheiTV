@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 海报墙卡片：2:3 竖版海报（高度在代码里按列宽算），下面是片名与年份/类型。
+     整张卡可聚焦，焦点白边 + 轻微放大，和书架同一套手感。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/gridCardRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="6dp"
+    android:background="@drawable/item_book_bg"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:orientation="vertical"
+    android:padding="6dp"
+    android:stateListAnimator="@animator/item_scale">
+
+    <FrameLayout
+        android:id="@+id/gridPosterWrap"
+        android:layout_width="match_parent"
+        android:layout_height="240dp">
+
+        <View
+            android:id="@+id/gridPosterFallback"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/movie_poster_1" />
+
+        <TextView
+            android:id="@+id/gridPosterInitial"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fontFamily="sans-serif-black"
+            android:gravity="center"
+            android:shadowColor="#66000000"
+            android:shadowRadius="10"
+            android:textColor="#66FFFFFF"
+            android:textSize="52sp"
+            tools:text="大" />
+
+        <ImageView
+            android:id="@+id/gridPosterImage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="海报"
+            android:scaleType="centerCrop" />
+
+        <!-- 右上角：集数 -->
+        <TextView
+            android:id="@+id/gridBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:layout_margin="6dp"
+            android:background="@drawable/podcast_subtitle_bg"
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
+            android:textColor="@color/text_primary"
+            android:textSize="10sp"
+            android:visibility="gone"
+            tools:text="12 集"
+            tools:visibility="visible" />
+
+        <!-- 左下角：评分 -->
+        <TextView
+            android:id="@+id/gridRating"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_margin="6dp"
+            android:background="@drawable/podcast_subtitle_bg"
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
+            android:textColor="#FFF0B429"
+            android:textSize="11sp"
+            android:visibility="gone"
+            tools:text="★ 8.6"
+            tools:visibility="visible" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/gridTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
+        android:maxLines="1"
+        android:textColor="@color/text_primary"
+        android:textSize="14sp"
+        tools:text="大雄兔" />
+
+    <TextView
+        android:id="@+id/gridMeta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/text_tertiary"
+        android:textSize="11sp"
+        tools:text="2008 · 动画" />
+</LinearLayout>

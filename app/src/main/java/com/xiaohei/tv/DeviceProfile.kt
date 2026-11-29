@@ -2,7 +2,6 @@ package com.xiaohei.tv
 
 import android.app.ActivityManager
 import android.content.Context
-import android.media.MediaCodecList
 import android.os.Build
 
 /**
@@ -48,7 +47,9 @@ object DeviceProfile {
         val totalMemMb: Long = 0L,
         val memoryClassMb: Int = 0,
         val lowRam: Boolean = false,
-        val hardwareVideoDecoders: Int = 0
+        val hardwareVideoDecoders: Int = 0,
+        /** Java 堆上限（Runtime.maxMemory）。OOM 的直接天花板，比 memoryClass 更贴近真实约束 */
+        val heapLimitMb: Long = 0L
     )
 
     /** 判定结果：档位 + 命中原因（写进日志与崩溃报告，方便别人家的电视回传） */
@@ -61,11 +62,19 @@ object DeviceProfile {
     fun classify(f: Facts): Verdict {
         val reasons = ArrayList<String>(5)
         if (f.lowRam) reasons += "lowRam"
+        // Android 4.1~4.3（API 16~18）：这一代 MediaCodec 是 OMX IL 的老实现，缓冲
+        // 和取帧行为都没法按现代机器假设，且 RAM/硬解路数在这种机器上也探测不全
+        // （isLowRamDevice 要 19、MediaCodecList 要 21）。索性一律保守档：少一路预播
+        // 换稳定，用户几乎感知不到。sdk=0 表示采集失败，不算命中。
+        if (f.sdk in 1..18) reasons += "API${f.sdk}(<=4.3)"
         // API 26/27（Android 8.0/8.1）厂商固件的 MediaCodec 异步队列实现最容易出现
         // CodecException / 回调线程崩溃；同步队列更慢一点但稳得多。
         if (f.sdk in 21..27) reasons += "API${f.sdk}(<=8.1)"
         if (f.totalMemMb in 1..2560) reasons += "RAM${f.totalMemMb}MB(<=2.5G)"
         if (f.memoryClassMb in 1..160) reasons += "memClass${f.memoryClassMb}(<=160)"
+        // 堆上限才是 OOM 的真实天花板：不少 2GB 电视的 memoryClass 看着有 192，
+        // 但 Runtime.maxMemory 只有 128~160MB，多开一路预播就是拿闪退换秒切。
+        if (f.heapLimitMb in 1..160) reasons += "堆${f.heapLimitMb}MB(<=160)"
         if (f.hardwareVideoDecoders in 1..2) reasons += "硬解${f.hardwareVideoDecoders}路(<=2)"
         // 已知老固件品牌 / 系统：这些厂商的旧系统 MediaCodec 实现坑多，即便 RAM、
         // 堆、硬解路数看起来够，也进保守档。严格带 SDK<=27（Android 8.1）门槛，
@@ -124,7 +133,12 @@ object DeviceProfile {
             val mi = ActivityManager.MemoryInfo()
             runCatching { am.getMemoryInfo(mi); totalMb = mi.totalMem / (1024L * 1024L) }
             runCatching { memClass = am.memoryClass }
-            runCatching { lowRam = am.isLowRamDevice }
+            // isLowRamDevice 是 API 19 才有的方法。Android 4.3 (API 18) 上 Dalvik 在
+            // 类验证阶段解析方法引用就会失败，此时 runCatching 也接不住（VerifyError
+            // 发生在方法执行之前），所以必须先判版本再调用。
+            if (Build.VERSION.SDK_INT >= 19) {
+                runCatching { lowRam = am.isLowRamDevice }
+            }
         }
         Facts(
             manufacturer = Build.MANUFACTURER.orEmpty(),
@@ -134,22 +148,66 @@ object DeviceProfile {
             totalMemMb = totalMb,
             memoryClassMb = memClass,
             lowRam = lowRam,
-            hardwareVideoDecoders = hardwareVideoDecoderCount()
+            hardwareVideoDecoders = hardwareVideoDecoderCount(),
+            // 堆上限读一次即可：largeHeap 声明后它才是「真实可用上限」，
+            // 比 memoryClass（申请额）更能解释 OOM 为什么发生
+            heapLimitMb = runCatching { Runtime.getRuntime().maxMemory() / (1024L * 1024L) }
+                .getOrDefault(0L)
         )
     }.getOrElse {
         Facts(sdk = Build.VERSION.SDK_INT, release = Build.VERSION.RELEASE.orEmpty())
     }
 
-    /** 只枚举不实例化，开销可忽略；软解（google/swiftshader）不算硬件解码器 */
-    private fun hardwareVideoDecoderCount(): Int = runCatching {
-        MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.count { info ->
-            !info.isEncoder &&
-                info.supportedTypes.any { it.startsWith("video/", ignoreCase = true) } &&
-                !info.name.contains("google", true) &&
-                !info.name.contains("swiftshader", true) &&
-                !info.name.contains("software", true)
+    /**
+     * 只枚举不实例化，开销可忽略；软解（google/swiftshader）不算硬件解码器。
+     *
+     * 关键：MediaCodecList 是 API 21 才有的类。Android 4.4 (API 19) 上即使整段包在
+     * runCatching 里也没用——Dalvik 在**类验证/链接**阶段解析方法体里的类引用时就会
+     * 抛 VerifyError/NoClassDefFoundError，那一步发生在方法执行之前，try 根本接不到。
+     * 因为 DeviceProfile 在 Application.onCreate 的 CrashGuard 日志里就会被调用，
+     * 4.4 上一次引用就直接启动崩溃。所以这里改成反射 + 显式版本判断：
+     *  - 4.4 上 SDK_INT < 21 直接返回 0，连类都不会去加载；
+     *  - 5.0+ 用反射取类，行为与原来一致（拿不到就当 0 路，走保守档更稳）。
+     */
+    private fun hardwareVideoDecoderCount(): Int {
+        if (Build.VERSION.SDK_INT < 21) return 0
+        return runCatching {
+            val cls = Class.forName("android.media.MediaCodecList")
+            val ctor = cls.getConstructor(Int::class.javaPrimitiveType)
+            val list = ctor.newInstance(0) // MediaCodecList.REGULAR_CODECS = 0
+            val infos = cls.getMethod("getCodecInfos").invoke(list) as? Array<*>
+                ?: return 0
+            infos.count { info ->
+                info != null && countAsHardwareDecoder(info)
+            }
+        }.getOrDefault(0)
+    }
+
+    /** 用反射逐个判断 codecInfo，避免在本类方法体里出现 MediaCodecInfo 的类型引用 */
+    private fun countAsHardwareDecoder(info: Any): Boolean {
+        val isEncoder: Boolean = try {
+            (info.javaClass.getMethod("isEncoder").invoke(info) as? Boolean) ?: true
+        } catch (t: Throwable) {
+            true
         }
-    }.getOrDefault(0)
+        if (isEncoder) return false
+        val types: Array<*> = try {
+            (info.javaClass.getMethod("getSupportedTypes").invoke(info) as? Array<*>)
+                ?: arrayOfNulls<Any>(0)
+        } catch (t: Throwable) {
+            arrayOfNulls<Any>(0)
+        }
+        val hasVideo = types.any { (it as? String)?.startsWith("video/", true) == true }
+        if (!hasVideo) return false
+        val name: String = try {
+            (info.javaClass.getMethod("getName").invoke(info) as? String).orEmpty()
+        } catch (t: Throwable) {
+            ""
+        }
+        return !name.contains("google", true) &&
+            !name.contains("swiftshader", true) &&
+            !name.contains("software", true)
+    }
 
     /** 一行摘要：启动日志、关于页、崩溃报告、后台广播共用 */
     fun summary(c: Context): String {
@@ -160,6 +218,7 @@ object DeviceProfile {
             append(" / Android ").append(f.release).append(" (API ").append(f.sdk).append(')')
             append(" / RAM ").append(f.totalMemMb).append("MB")
             append(" / memClass ").append(f.memoryClassMb)
+            append(" / 堆 ").append(f.heapLimitMb).append("MB")
             append(" / lowRam=").append(f.lowRam)
             append(" / 硬解 ").append(f.hardwareVideoDecoders).append(" 路")
             append(" / ").append(if (v.tier == Tier.CONSERVATIVE) "保守档" else "标准档")

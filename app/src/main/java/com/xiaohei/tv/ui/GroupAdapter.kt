@@ -73,7 +73,8 @@ class GroupAdapter(
         @SuppressLint("ClickableViewAccessibility")
         fun bind(item: GroupEntry, isSelected: Boolean) {
             name.text = item.name
-            count.text = "${item.count}"
+            // count<0 表示「入口项」（如影视）：显示箭头而非数字，避免误读成 0 个频道
+            count.text = if (item.count < 0) "›" else "${item.count}"
             // 收藏组除了名字，再给一颗小星，扫一眼就能认出来
             val isFavorite = item.name == ChannelGroups.FAVORITE
             star.visibility = if (isFavorite) View.VISIBLE else View.GONE

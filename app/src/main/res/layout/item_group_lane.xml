@@ -46,6 +46,6 @@
         android:layout_height="wrap_content"
         android:duplicateParentState="true"
         android:textColor="@color/text_group_meta"
-        android:textSize="@dimen/text_meta"
+        android:textSize="@dimen/text_group_count"
         tools:text="22" />
 </LinearLayout>

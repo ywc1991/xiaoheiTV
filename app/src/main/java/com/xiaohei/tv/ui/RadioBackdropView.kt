@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.Shader
+import android.os.Build
 import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.View
@@ -94,10 +95,21 @@ class RadioBackdropView @JvmOverloads constructor(
     }
 
     private fun sync() {
-        val shouldRun = animationEnabled && isAttachedToWindow &&
+        val shouldRun = animationEnabled && isAttachedCompat() &&
             visibility == VISIBLE && windowVisibility == VISIBLE
         if (shouldRun) start() else stop()
     }
+
+    /**
+     * `View.isAttachedToView()` 是 API 19 才有的方法。
+     *
+     * legacy18 flavor（Pioneer U700 / Android 4.3）minSdk 是 18，直接调会在 Dalvik 上抛
+     * NoSuchMethodError——不是「返回 false」，而是整个方法直接崩，广播页一进就闪退。
+     * 用 getWindowToken() 判断（API 1 起就有）：View 挂到窗口后 windowToken 非空，
+     * 语义上等价于「已 attach」，4.4+ 仍走官方方法，行为与改动前完全一致。
+     */
+    private fun isAttachedCompat(): Boolean =
+        if (Build.VERSION.SDK_INT >= 19) isAttachedToWindow else windowToken != null
 
     private fun start() {
         if (animating) return

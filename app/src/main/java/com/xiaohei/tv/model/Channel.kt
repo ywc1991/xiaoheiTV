@@ -13,5 +13,7 @@ data class Channel(
      */
     val isPodcast: Boolean = false,
     /** 列表第二行的补充说明：播客用来放作者，其余频道留空走原有逻辑 */
-    val subtitle: String = ""
+    val subtitle: String = "",
+    /** 列表显示名覆盖：地方省份项显示「浙江地区」等，name 仍保留原始省份名供下钻使用 */
+    val displayName: String = ""
 )

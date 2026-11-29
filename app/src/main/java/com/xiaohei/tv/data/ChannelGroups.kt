@@ -25,14 +25,31 @@ object ChannelGroups {
     const val OPERA = "戏曲"
     const val HKMO_TW = "港澳台"
     const val OVERSEAS = "海外"
+    /** 地方频道分组显示名：二级目录是省份、三级目录是频道，清单里以「地方|省份」编码 */
+    const val LOCAL = "地方台"
+    /** 电影轮播：vbskycn 源里实测可用的电影/剧集轮播频道 */
+    const val MOVIE_ROTATION = "电影轮播"
+    /** 少儿：vbskycn 少儿源 + 现有央视/海外少儿台的双归属聚合视图 */
+    const val KIDS = "少儿"
     const val RADIO = "广播"
     const val AUDIOBOOK = "有声书"
     const val PODCAST = "播客"
 
+    /** 地方频道分组前缀（group-title 形如「地方|浙江」） */
+    const val LOCAL_PREFIX = "地方|"
+
     /** 固定展示顺序（不再有「其他」） */
     val ORDER = listOf(
-        FAVORITE, CCTV, SATELLITE, SPORTS, OPERA, HKMO_TW, OVERSEAS, RADIO, AUDIOBOOK, PODCAST
+        FAVORITE, MOVIE_ROTATION, OPERA, KIDS, SPORTS, CCTV, SATELLITE, LOCAL, HKMO_TW,
+        OVERSEAS, RADIO, AUDIOBOOK, PODCAST
     )
+
+    /** 是否为地方频道分组（group 形如「地方|浙江」） */
+    fun isLocal(group: String): Boolean = group.startsWith(LOCAL_PREFIX)
+
+    /** 从「地方|浙江」里取出省份名 */
+    fun provinceOf(group: String): String =
+        if (group.startsWith(LOCAL_PREFIX)) group.removePrefix(LOCAL_PREFIX) else ""
 
     private val cctvRegex = Regex("""^\s*(CCTV|CETV)""", RegexOption.IGNORE_CASE)
 
@@ -46,7 +63,9 @@ object ChannelGroups {
     )
     // CCTV-5 / CCTV-5+ 台名不含「体育」二字，单独列入，确保归体育组而非央视组
     private val cctvSportsRegex = Regex("""^CCTV-5\+?$""", RegexOption.IGNORE_CASE)
-    private val sportsExclude = listOf("纬来", "緯來", "TVBS", "東森", "东森", "凤凰", "鳳凰")
+    // 港澳台 / 台湾的体育台不参与「体育」组：它们跟港澳台其它台放在一起更好找。
+    // DAZN 是有台湾/港澳台落地频道的国际体育品牌，这里一并在港澳台组内保留。
+    private val sportsExclude = listOf("纬来", "緯來", "TVBS", "東森", "东森", "凤凰", "鳳凰", "DAZN")
 
     private fun isSports(name: String): Boolean =
         (sportsKeywords.any { name.contains(it, ignoreCase = true) } ||
@@ -66,6 +85,33 @@ object ChannelGroups {
     fun isCctvSports(name: String): Boolean {
         val n = name.trim()
         return cctvSportsRegex.matches(n) || cctvSportsNames.any { n.contains(it, ignoreCase = true) }
+    }
+
+    /**
+     * 港澳台体育台的聚合判定：纬来体育台、DAZN体育1 这类台。
+     *
+     * 归属不变——它们在「港澳台」组里照常保留（sportsExclude 就是为了这个），
+     * 这里只用于在「体育」组里多放一份引用，由 MainActivity.buildGroups 处理。
+     * 调用方必须先限定 group == HKMO_TW，否则「天津体育」这类纯体育台会被重复收进来。
+     */
+    fun isHkmoSports(name: String): Boolean {
+        val n = name.trim()
+        return n.contains("体育") || n.contains("體育") || n.contains("DAZN", ignoreCase = true)
+    }
+
+    /**
+     * 「央视」组里还要在「港澳台」组露一面的频道（双归属引用，不复制频道）。
+     *
+     * 环球电视 http://utv1.hqtvzb.com:9999/hls/world.m3u8
+     * 2026-11-27 电视实测首帧正常、本机分片确认 1280x720/30fps H.264，
+     * 用户要求在港澳台分组里也能直接找到。归属本身仍是央视，
+     * 这里只用于在港澳台桶里多放一份引用，切台序列与收藏记忆不受影响。
+     */
+    private val cctvMirrorInHkmo = listOf("环球电视")
+
+    fun isCctvMirrorInHkmo(name: String): Boolean {
+        val n = name.trim()
+        return cctvMirrorInHkmo.any { it.equals(n, ignoreCase = true) }
     }
 
     /**
@@ -103,12 +149,33 @@ object ChannelGroups {
      * 由 MainActivity.buildGroups 单独把这份引用塞进戏曲桶。
      */
     private val operaNames = listOf(
-        "CCTV-11", "梨园频道", "上海戏剧曲艺广播"
+        "梨园频道", "CCTV-11", "上海戏剧曲艺广播"
     )
+
+    /** 戏曲组内排序：按 operaNames 的顺序，未列出的排最后 */
+    fun operaOrder(name: String): Int {
+        val i = operaNames.indexOfFirst { it.equals(name.trim(), ignoreCase = true) }
+        return if (i >= 0) i else operaNames.size
+    }
 
     fun isOpera(name: String): Boolean {
         val n = name.trim()
         return operaNames.any { n.equals(it, ignoreCase = true) }
+    }
+
+    /**
+     * 少儿聚合视图：这些频道在央视/海外原分组照常保留，
+     * 另外在「少儿」组里多放一份引用（不复制 Channel），方便集中找少儿内容。
+     * 清单里 group-title 本身就是「少儿」的频道由 byGroup 直接进桶，不走这里。
+     */
+    private val kidsMirrorNames = listOf(
+        "CCTV-14", "BabyFirst 少儿", "英国·Moonbug Kids",
+        "美国·PBS Kids Mountain", "美国·PBS Kids Alaska", "英国·Teletubbies"
+    )
+
+    fun isKids(name: String): Boolean {
+        val n = name.trim()
+        return kidsMirrorNames.any { it.equals(n, ignoreCase = true) }
     }
 
     /** 港澳台识别关键词（卫视类已被上一条规则截走） */

@@ -40,7 +40,8 @@ object M3uParser {
                 while (j < lines.size) {
                     val u = lines[j].trim()
                     if (u.startsWith("#")) break
-                    if (u.isNotEmpty() && (u.startsWith("http://") || u.startsWith("https://"))) urls.add(u)
+                    // rtmp 是港澳台那批源的传输方式（ExoPlayer 走 RtmpDataSource），不能过滤掉
+                    if (u.isNotEmpty() && (u.startsWith("http://") || u.startsWith("https://") || u.startsWith("rtmp://"))) urls.add(u)
                     j++
                 }
                 if (urls.isNotEmpty()) {

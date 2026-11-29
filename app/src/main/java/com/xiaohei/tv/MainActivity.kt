@@ -61,9 +61,12 @@ import com.xiaohei.tv.player.AdaptiveLoadControl
 import com.xiaohei.tv.player.NetProbe
 import com.xiaohei.tv.player.AdRules
 import com.xiaohei.tv.player.IcyDataSourceFactory
+import com.xiaohei.tv.player.RtmpRoutingDataSourceFactory
 import com.xiaohei.tv.player.TlsRelax
+import com.xiaohei.tv.stability.MemoryGuard
 import com.xiaohei.tv.ui.BookAdapter
 import com.xiaohei.tv.ui.ChannelAdapter
+import com.xiaohei.tv.ui.MovieActivity
 import com.xiaohei.tv.ui.EpisodeAdapter
 import com.xiaohei.tv.ui.GroupAdapter
 import com.xiaohei.tv.ui.GroupEntry
@@ -98,11 +101,17 @@ class MainActivity : Activity() {
      * 必须在 attachBaseContext 阶段做——setContentView Inflate 时就要用收敛后的资源。
      */
     override fun attachBaseContext(newBase: Context) {
-        val fixed = DisplayCompat.correctedConfig(newBase.resources.configuration)
-        super.attachBaseContext(if (fixed != null) newBase.createConfigurationContext(fixed) else newBase)
+        super.attachBaseContext(DisplayCompat.wrap(newBase))
     }
 
     private data class GroupBucket(val name: String, val channels: List<Channel>)
+
+    /**
+     * 左栏「影视」入口：一个哨兵分组，不承载任何直播频道。
+     * 选中它不切右栏、不预热，只打开独立的 MovieActivity（Netflix 风格海报墙 + 用户自填片源）。
+     * 放在最前面，按 ↑ 到底就能看到；与直播分组完全隔离，不影响切台序列与收藏记忆。
+     */
+    private val movieGroupName = "影视"
 
     private lateinit var store: SourceStore
 
@@ -138,6 +147,38 @@ class MainActivity : Activity() {
 
     private var currentChannel: Channel? = null
     private var urlIndex = 0
+
+    // ---------------------------------------------------------------- 地方频道三级导航
+    /** 地方频道的省份列表（按频道数从多到少），仅当选中「地方」分组时用作二级目录 */
+    private var localProvinces: List<String> = emptyList()
+    /** 各省的地方频道，key 为省份名 */
+    private var localByProvince: Map<String, List<Channel>> = emptyMap()
+    /**
+     * 当前下钻到的省份；null＝右栏显示省份列表，非 null＝显示该省频道。
+     * 只在「地方」分组内有意义，离开该分组时清空。
+     */
+    private var localProvince: String? = null
+
+    /** 省份导航项的伪分组标记：这类 Channel 只用于右栏点击下钻，绝不进播放/切台/收藏 */
+    private val provinceMarker = "__province__"
+
+    /** 当前右栏是否在显示「省份列表」（选中的是地方组、且尚未下钻） */
+    private fun showingProvinces(): Boolean =
+        !focusInGroups && localProvince == null &&
+            groups.getOrNull(groupIndex)?.name == ChannelGroups.LOCAL
+
+    /** 判断一个 Channel 是不是省份导航项 */
+    private fun isProvinceEntry(c: Channel?): Boolean = c?.group == provinceMarker
+
+    /**
+     * 「嗅探猜错格式」时按 HLS 重试的那条地址。
+     *
+     * 有些台的清单地址没有扩展名（`…/tvb/fct/stream_0.php`、`…/163189/lhox`），
+     * ExoPlayer 嗅探一圈对不上就抛 UnrecognizedInputFormatException，屏幕直接黑。
+     * 这类地址其实都是 HLS 清单，所以第一次报「容器不识别」时不换线、先给 MIME 强指一次；
+     * 只有这条重试也失败，才按真正的死线处理。
+     */
+    private var hlsRetryUrl: String? = null
 
     /**
      * 当前播的是不是纯音频网络电台。
@@ -467,6 +508,13 @@ class MainActivity : Activity() {
         brandLogo.setOnClickListener { openSettings() }
         laneHint = findViewById(R.id.laneHint)
         playerView = findViewById(R.id.playerView)
+        // 换台时旧画面先「冻住」，直到新台首帧真正上屏。
+        // SurfaceView 只要不被主动清屏，上一帧会一直显示；而库的默认行为是
+        // setMediaItem 之后立刻清空，于是冷启动那 2~3 秒里用户看到的是一整块黑屏。
+        // 体感上「换台慢」有一半来自这块黑屏，而不是真实的出图时间。
+        // 出图后 PlayerView 会自动恢复，画面照常刷新。
+        // 注意必须显式调 setter：PlayerView 里有个同名 private 字段会挡掉 Kotlin 的属性语法
+        playerView.setKeepContentOnPlayerReset(true)
         infoBar = findViewById(R.id.infoBar)
         infoName = findViewById(R.id.infoChannelName)
         infoMeta = findViewById(R.id.infoMeta)
@@ -529,6 +577,11 @@ class MainActivity : Activity() {
         groupAdapter = GroupAdapter { index ->
             if (justLaunched()) return@GroupAdapter
             selectGroup(index)
+            // 影视是入口项：单击直接进海报墙，不进右栏（右栏为空）
+            if (groups.getOrNull(groupIndex)?.name == movieGroupName) {
+                openMovie()
+                return@GroupAdapter
+            }
             enterChannels()
         }
         channelAdapter = ChannelAdapter(
@@ -624,6 +677,13 @@ class MainActivity : Activity() {
     private fun refreshHintForCurrentGroup() {
         if (!::laneHint.isInitialized) return
         val g = groups.getOrNull(groupIndex)?.name
+        if (g == ChannelGroups.LOCAL) {
+            laneHint.text = if (localProvince == null)
+                "↑↓ 选省份　OK 进入频道　← 返回分组"
+            else
+                "↑↓ 选频道　OK 播放　← 返回省份"
+            return
+        }
         laneHint.text = UiMode.hintText(
             phone = isPhone,
             isPodcast = g == ChannelGroups.PODCAST,
@@ -648,7 +708,7 @@ class MainActivity : Activity() {
      *
      * - 点列表下方的压暗层（画面区）→ 收起列表进全屏
      * - 全屏点画面 → 唤出频道列表
-     * - 全屏上下滑 → 上一个/下一个台；左右滑 → 下一个/上一个台
+     * - 全屏上下滑 → 下一个/上一个台；左右滑 → 下一个/上一个台
      * 列表项本身的点击由 ChannelAdapter/GroupAdapter 处理，这里不重复。
      */
     private fun setupTouchInteractions() {
@@ -736,11 +796,25 @@ class MainActivity : Activity() {
     /** 按固定顺序把频道装进分组桶；「收藏」为空时不显示 */
     private fun buildGroups(favoriteNames: Set<String>) {
         val buckets = mutableListOf<GroupBucket>()
+        // 影视入口放在左栏最前：channels 为空，selectGroup 会特判为打开独立 Activity。
+        // 正式发版（release）默认不显示该模块，debug 测试包才出现（见 BuildConfig.MOVIE_ENABLED）。
+        if (com.xiaohei.tv.BuildConfig.MOVIE_ENABLED) {
+            buckets.add(GroupBucket(movieGroupName, emptyList()))
+        }
 
         val favs = allChannels.filter { it.name in favoriteNames }
         if (favs.isNotEmpty()) buckets.add(GroupBucket(ChannelGroups.FAVORITE, favs))
 
         val byGroup = allChannels.groupBy { it.group }
+        // 地方频道：清单里以「地方|省份」分组。聚合成一个「地方」入口桶，
+        // 省份列表与各省频道留到 buildGroups 末尾单独构建，供右栏二级/三级下钻。
+        val localChannels = allChannels.filter { ChannelGroups.isLocal(it.group) }
+        localByProvince = localChannels
+            .groupBy { ChannelGroups.provinceOf(it.group) }
+            .mapValues { (_, list) -> list.sortedBy { it.name } }
+        // 省份按频道数从多到少、再按名称排，热门大省在前
+        localProvinces = localByProvince.keys
+            .sortedWith(compareByDescending<String> { localByProvince[it]?.size ?: 0 }.thenBy { it })
         // 央视系体育频道虽归在「体育」组，用户也要求在「央视」组能看到：
         // 只是往央视桶里多放一份引用（不复制 Channel、不改 allChannels），
         // 这样切台序列 zapList 仍然是每频道一条，收藏/播放记忆也都按频道名走，不受影响。
@@ -748,8 +822,21 @@ class MainActivity : Activity() {
         // 戏曲组是聚合视图：戏曲频道仍留在各自主分组，这里只往戏曲桶多放一份引用。
         // 和央视体育的做法一致——不复制、不改 allChannels，切台序列与收藏记忆都不受影响。
         val operas = allChannels.filter { ChannelGroups.isOpera(it.name) }
+        // 港澳台体育台（纬来体育台、DAZN体育1 等）同样是聚合视图：
+        // 用户要在「体育」组里也能看到它们，同时在「港澳台」原分组照常保留。
+        val hkmoSports = allChannels.filter {
+            it.group == ChannelGroups.HKMO_TW && ChannelGroups.isHkmoSports(it.name)
+        }
+        // 环球电视原本归「央视」，用户要求在「港澳台」也能看到：只往港澳台桶
+        // 多放一份引用，央视组照常保留，不复制 Channel、不进两次切台序列。
+        val cctvMirrorInHkmo = allChannels.filter {
+            it.group == ChannelGroups.CCTV && ChannelGroups.isCctvMirrorInHkmo(it.name)
+        }
+        // 少儿聚合视图：央视 CCTV-14、海外的 Moonbug/PBS Kids/天线宝宝等少儿台
+        // 在原分组照常保留，另外往「少儿」桶多放一份引用。不复制 Channel、不改切台序列。
+        val kidsMirror = allChannels.filter { ChannelGroups.isKids(it.name) }
         for (g in ChannelGroups.ORDER.filter { it != ChannelGroups.FAVORITE }) {
-            var list = (byGroup[g] ?: emptyList()).toList()
+            var list = if (g == ChannelGroups.LOCAL) localChannels else (byGroup[g] ?: emptyList()).toList()
             if (g == ChannelGroups.CCTV && cctvSports.isNotEmpty()) {
                 // 央视体育台（CCTV-5/5+ 等）归位到数字序列：
                 // 合并后按央视展示键排序，让 CCTV-5 紧跟 4、5+ 紧跟 5，而不再堆到末尾。
@@ -758,40 +845,132 @@ class MainActivity : Activity() {
                     .sortedBy { ChannelGroups.cctvDisplayKey(it.name) }
             }
             if (g == ChannelGroups.OPERA && operas.isNotEmpty()) {
+                // 按 operaNames 的顺序排列（梨园频道第一位，用户指定）
                 list = (list + operas).distinctBy { it.name }
+                    .sortedBy { ChannelGroups.operaOrder(it.name) }
+            }
+            if (g == ChannelGroups.KIDS && kidsMirror.isNotEmpty()) {
+                // 原分组的少儿台接在 vbskycn 少儿源之后：先看直播少儿台，
+                // 再看到 CCTV-14 / 海外少儿台，原分组里的位置一个都不动。
+                // 浙江少儿按用户要求紧跟 CCTV-14（从原位置移出，插到镜像里的 CCTV-14 之后）。
+                val zhejiangKids = list.filter { it.name == "浙江少儿" }
+                val rest = list.filter { it.name != "浙江少儿" }
+                val merged = (rest + kidsMirror).distinctBy { it.name }.toMutableList()
+                val cctv14Index = merged.indexOfFirst { it.name == "CCTV-14" }
+                if (cctv14Index >= 0) {
+                    merged.addAll(cctv14Index + 1, zhejiangKids)
+                } else {
+                    merged.addAll(0, zhejiangKids)
+                }
+                list = merged.toList()
+            }
+            if (g == ChannelGroups.SPORTS && hkmoSports.isNotEmpty()) {
+                // 港澳台体育台接在本地体育台之后：一次把体育看全，
+                // 也不打乱原有体育组的排序（天津体育、爱体育等仍在前面）。
+                list = (list + hkmoSports).distinctBy { it.name }
+            }
+            if (g == ChannelGroups.HKMO_TW && cctvMirrorInHkmo.isNotEmpty()) {
+                // 环球电视插在凤凰中文之后：前面几个是用户指定靠前的常用台，不挤占；
+                // 比放在末尾好找。央视组仍保留它，这里只是多一份展示引用。
+                val mutable = list.toMutableList()
+                val anchor = mutable.indexOfFirst { it.name == "凤凰中文" }
+                mutable.addAll(if (anchor >= 0) anchor + 1 else mutable.size, cctvMirrorInHkmo)
+                list = mutable.distinctBy { it.name }
             }
             if (list.isEmpty()) continue
             buckets.add(GroupBucket(g, list))
         }
-        // 清单自带的分组名（如「地方台」）不在固定顺序里，兜底追加，避免丢频道
+        // 清单自带的分组名（不在固定顺序里的自定义分组）兜底追加，避免丢频道。
+        // 「地方|省份」已在上面聚合进「地方台」桶，这里跳过，避免每个省都单列一组。
         for ((g, list) in byGroup) {
-            if (g in ChannelGroups.ORDER || list.isEmpty()) continue
+            if (g in ChannelGroups.ORDER || ChannelGroups.isLocal(g) || list.isEmpty()) continue
             buckets.add(GroupBucket(g, list))
         }
         groups = buckets
+        // 离开「地方」分组或清单重建时重置下钻态
+        if (groups.getOrNull(groupIndex)?.name != ChannelGroups.LOCAL) localProvince = null
 
         groupAdapter.submit(
-            buckets.map { GroupEntry(it.name, it.channels.size) },
+            buckets.map { GroupEntry(it.name, if (it.name == movieGroupName) -1 else it.channels.size) },
             groupIndex.coerceIn(0, (buckets.size - 1).coerceAtLeast(0))
         )
+    }
+
+    /**
+     * 渲染右栏：地方分组时按三级状态显示「省份列表」或「某省频道」，其余分组照常平铺。
+     * 省份导航项是伪 Channel（group=provinceMarker、urls 为空），不会进播放/切台/收藏。
+     */
+    private fun renderRightPane() {
+        val bucket = groups.getOrNull(groupIndex) ?: return
+        if (bucket.name == ChannelGroups.LOCAL) {
+            val prov = localProvince
+            val list = if (prov == null) {
+                localProvinces.map { name ->
+                    Channel(
+                        name = name,
+                        group = provinceMarker,
+                        logo = "",
+                        urls = emptyList(),
+                        subtitle = "${localByProvince[name]?.size ?: 0} 个频道",
+                        displayName = "${name}地区"
+                    )
+                }
+            } else {
+                localByProvince[prov] ?: emptyList()
+            }
+            channelAdapter.submit(list, store.favorites)
+        } else {
+            channelAdapter.submit(bucket.channels, store.favorites)
+        }
     }
 
     /** 切换左栏选中分组，右栏即时刷新 */
     private fun selectGroup(index: Int) {
         if (groups.isEmpty()) return
+        val changed = index != groupIndex
         groupIndex = index.coerceIn(0, groups.size - 1)
         val bucket = groups[groupIndex]
+        // 影视哨兵组：不切右栏、不预热、不自动进入。
+        // 方向键翻组经过这里只是普通高亮；真正进入影视页只由 OK / 触摸点击触发
+        // （见 handleOkShort 与 groupAdapter 点击回调），避免翻组时被弹出去。
+        if (bucket.name == movieGroupName) {
+            groupAdapter.setSelected(groupIndex)
+            channelAdapter.submit(emptyList(), store.favorites)
+            return
+        }
         groupAdapter.setSelected(groupIndex)
-        channelAdapter.submit(bucket.channels, store.favorites)
+        // 每次进入「地方」组都从省份列表开始；切到别的组则清空下钻态
+        if (bucket.name == ChannelGroups.LOCAL) {
+            if (changed) localProvince = null
+        } else {
+            localProvince = null
+        }
+        renderRightPane()
         pendingChannelPos = -1
         refreshHintForCurrentGroup()
-        // 若当前播放台属于该组，滚到它
-        val pos = channelAdapter.positionOf(currentChannel?.name ?: "")
-        if (pos >= 0) channelList.scrollToPosition(pos)
+        // 若当前播放台属于该组，滚到它（省份列表阶段不强定位）
+        if (localProvince != null || bucket.name != ChannelGroups.LOCAL) {
+            val pos = channelAdapter.positionOf(currentChannel?.name ?: "")
+            if (pos >= 0) channelList.scrollToPosition(pos)
+        }
         // 焦点还在左栏时不要预热：用户此刻只是在 央视/卫视 之间翻分组，
         // 预热会把一条用不上的流拉起来，和正在播的台抢带宽，正是「一切分组就卡」的来源。
         // 按 → 进入右栏时 enterChannels() 会重新排预热。
         if (!focusInGroups) scheduleWarmUp()
+    }
+
+    /** 在地方组内下钻：进入某省频道列表，或退回省份列表 */
+    private fun drillProvince(province: String?) {
+        localProvince = province
+        renderRightPane()
+        pendingChannelPos = -1
+        channelList.scrollToPosition(0)
+        refreshHintForCurrentGroup()
+        // 下钻/返回后把焦点落在右栏首项
+        handler.postDelayed({
+            if (destroyed) return@postDelayed
+            if (channelAdapter.size() > 0) focusChannelAt(0)
+        }, 16)
     }
 
     /** 焦点进入右栏（「向右展开」） */
@@ -944,6 +1123,8 @@ class MainActivity : Activity() {
         if (ch.name == currentChannel?.name) return
         // 电台不走预播：槽里音轨是禁用的，纯音频流永远 READY 不了
         if (ch.isAudio) return
+        // 电影轮播源会 302 到虎牙，同 IP 并发两条会被限流，悬停预热一律跳过
+        if (skipPrebuffer(ch)) return
         // 已经有槽在缓冲它了（可能是方向预测提前备的），别把现成数据丢掉
         if (preSlots.any { it.channel?.name == ch.name }) return
         val url = primaryUrl(ch) ?: return
@@ -1040,6 +1221,16 @@ class MainActivity : Activity() {
         handler.removeCallbacks(hideInfo)
         infoBar.visibility = View.GONE
         startActivity(Intent(this, SettingsActivity::class.java))
+    }
+
+    /** 打开影视模块（独立 Activity，海报墙 + 用户自填片源，与直播播放器互不干扰） */
+    private fun openMovie() {
+        // 正式发版关闭影视模块：即使有残留调用也不弹出去
+        if (!com.xiaohei.tv.BuildConfig.MOVIE_ENABLED) return
+        if (justLaunched()) return
+        handler.removeCallbacks(hideInfo)
+        infoBar.visibility = View.GONE
+        startActivity(Intent(this, MovieActivity::class.java))
     }
 
     /**
@@ -1212,18 +1403,22 @@ class MainActivity : Activity() {
                 // 视频清单才做广告剔除；电台清单分片时长均匀、没有视频插播块，
                 // 走过滤器既无收益又可能误删分片，所以整组直通。
                 DefaultMediaSourceFactory(
-                    // 最外层是 ICY 曲目读取：只在电台态、且服务器真的带曲目信息时才介入，
-                    // 视频与 HLS 切片原样直通（响应头里没有 icy-metaint 就不会被碰）。
-                    IcyDataSourceFactory(
-                        AdFilterDataSourceFactory(
-                            this,
-                            enabled = { store.adBlock && !radioMode },
-                            icyMeta = { radioMode },
-                            // 共享带宽估计器：主播放器与预播槽的所有拉流字节都计入同一个 meter
-                            transferListener = NetProbe.meterOrNull()
-                        ),
-                        enabled = { radioMode },
-                        onTitle = ::onRadioTitle
+                    // 港澳台有一批 rtmp:// 源，HTTP 数据源连不上：按 scheme 分流一层。
+                    // 非 RTMP 请求只多一次字符串比较，原样进下面这条链路，行为不变。
+                    RtmpRoutingDataSourceFactory(
+                        // 最外层是 ICY 曲目读取：只在电台态、且服务器真的带曲目信息时才介入，
+                        // 视频与 HLS 切片原样直通（响应头里没有 icy-metaint 就不会被碰）。
+                        IcyDataSourceFactory(
+                            AdFilterDataSourceFactory(
+                                this,
+                                enabled = { store.adBlock && !radioMode },
+                                icyMeta = { radioMode },
+                                // 共享带宽估计器：主播放器与预播槽的所有拉流字节都计入同一个 meter
+                                transferListener = NetProbe.meterOrNull()
+                            ),
+                            enabled = { radioMode },
+                            onTitle = ::onRadioTitle
+                        )
                     )
                 )
                     // 免费源的死线路占比很高，而库默认会重试 3 次、每次还退避等待：
@@ -1331,6 +1526,19 @@ class MainActivity : Activity() {
                 "${ch.urls.getOrNull(urlIndex)} cause=${error.cause?.javaClass?.simpleName}:${error.cause?.message}"
         )
         disarmFirstFrameWatchdog()
+        // 无扩展名的 HLS 清单（stream_0.php / lhox 这类）第一次会被嗅探判成「容器不认识」。
+        // 这不是死线，先按 HLS 强指重播一次；同一条线只重试一次，避免来回打转。
+        val curUrl = ch.urls.getOrNull(urlIndex).orEmpty()
+        if (error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED &&
+            curUrl.isNotEmpty() &&
+            !isHls(curUrl) &&
+            hlsRetryUrl != curUrl
+        ) {
+            hlsRetryUrl = curUrl
+            Log.w("XiaoHeiTV", "格式嗅探失败，按 HLS 重试一次：$curUrl")
+            playCurrentUrl()
+            return
+        }
         // 解码器本身失败（不是网络/线路问题）说明这台机器的 MediaCodec 撑不住。
         // 连续两次就自动降到更保守的档位，不用等进程真的崩掉。
         if (isDecoderFailure(error)) {
@@ -1484,11 +1692,22 @@ class MainActivity : Activity() {
             return
         }
         val elapsed = SystemClock.uptimeMillis() - firstFrameArmedAt
-        if (activeLoadsDone == 0 && elapsed < MANIFEST_STALL_MS + 800L) {
+        // RTMP 没有「清单」这一步：ProgressiveMediaSource 直接拉流，
+        // 而且握手 + 等首个关键帧天生比 HLS 慢（实测 4s 常常还在等 GOP）。
+        // 沿用清单卡死判定会把它当死线踢掉，所以单独给它一档更长的预算。
+        val lineUrl = ch.urls.getOrNull(urlIndex) ?: ""
+        val rtmpLine = lineUrl.startsWith("rtmp", ignoreCase = true)
+        // 电影轮播 / 少儿轮播的 metshop 源是 https→302→虎牙/斗鱼 http→再 302 到 IP 的两级跳转，
+        // 跳转期间 activeLoadsDone 一直是 0，但流其实是好的（自检实测 8s 内出画）。
+        // 用清单 stall 的 4s 判它会误杀，和 RTMP 一样给足预算。
+        val slowRedirect = lineUrl.contains("metshop.top") &&
+            (ch.group == ChannelGroups.MOVIE_ROTATION || ch.group == ChannelGroups.KIDS)
+        val stallExempt = rtmpLine || slowRedirect
+        if (!stallExempt && activeLoadsDone == 0 && elapsed < MANIFEST_STALL_MS + 800L) {
             judgeDeadLine(ch, elapsed, "连接后无任何数据")
             return
         }
-        val budget = firstFrameTimeoutMs()
+        val budget = if (stallExempt) RTMP_FIRST_FRAME_TIMEOUT_MS else firstFrameTimeoutMs()
         if (elapsed < budget) {
             postWatchdogCheck(budget - elapsed)
             return
@@ -1598,7 +1817,11 @@ class MainActivity : Activity() {
         )
         // 预播里确认连不上的线路也记账：下一次连这个台时直接跳过，
         // 不用再等一次同样的连接超时。解码器失败不算线路问题。
-        if (!isDecoderFailure(error)) slot.url?.let { store.markDeadLine(it) }
+        // 「容器不识别」但地址看着不像 HLS 的，其实是没扩展名的 m3u8（stream_0.php 那类），
+        // 主播放器会带 MIME 重试一次，所以这里不能先把它记成死线。
+        val maybeHls = error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED &&
+            slot.url?.let { !isHls(it) } == true
+        if (!isDecoderFailure(error) && !maybeHls) slot.url?.let { store.markDeadLine(it) }
         // 预播不接画面，试错完全不打扰用户：先自己换条线路再拉一次。
         val failed = slot.channel
         if (failed != null && slot.tries < 2 && failed.urls.size > 1) {
@@ -1697,8 +1920,8 @@ class MainActivity : Activity() {
         if (activeChannel?.name == ch.name && old.playbackState == Player.STATE_READY) return
         Log.i(
             "XiaoHeiTV",
-            if (allowBuffering) "swap 提前接管 ${ch.name}（仍在缓冲）"
-            else "swap 预播命中[${slot.index}] ${ch.name}，省掉整趟网络"
+            (if (allowBuffering) "swap 提前接管 ${ch.name}（仍在缓冲）"
+            else "swap 预播命中[${slot.index}] ${ch.name}，省掉整趟网络") + " heap=${heapMb()}MB"
         )
         // 从按键到「终于把画面换过去」等了多久，和首帧耗时分开量
         if (zapStartedAt > 0L) {
@@ -1774,6 +1997,12 @@ class MainActivity : Activity() {
         force: Boolean = false
     ) {
         if (destroyed || !resumed) return
+        // 所有预播都必须经过这里，统一在内存吃紧时拦掉：
+        // 少一路预播最多是切台慢一点，多一路却可能把进程顶到 OOM。
+        if (MemoryGuard.shedPreload()) {
+            Log.i("XiaoHeiTV", "prebuffer 跳过 ${ch.name}：内存吃紧（${MemoryGuard.describe()}）")
+            return
+        }
         val p = slot.player
         if (!force && slot.channel?.name == ch.name && slot.url == url && p.playbackState != Player.STATE_IDLE) return
         // 预播是「加分项」，任何异常都不该把正在看的节目带下水
@@ -1850,6 +2079,16 @@ class MainActivity : Activity() {
 
     private fun prebufferNext() {
         if (destroyed || !resumed) return
+        // 内存闸门：预播是纯加分项，但任何时刻都可能多挂两路解码 + 两份缓冲，
+        // 是内存吃紧时最该先丢掉的开销。闸门带滞回（见 MemoryGuard），
+        // 压下去之后会自动恢复，不会在阈值附近反复开关。
+        if (MemoryGuard.shedPreload()) {
+            if (preSlots.any { it.channel != null }) {
+                cancelPrebuffer()
+                Log.w("XiaoHeiTV", "内存吃紧（${MemoryGuard.describe()}），暂停预播以降低闪退风险")
+            }
+            return
+        }
         val cur = currentChannel ?: return
         // 听广播时不开预播：槽里禁用了音轨，而且广播不需要「秒切画面」，
         // 多开两路流只是白吃带宽和解码器。
@@ -1926,10 +2165,17 @@ class MainActivity : Activity() {
     private fun prebufferSequence(): List<Channel> {
         if (!fullscreen) {
             val inGroup = groups.getOrNull(groupIndex)?.channels.orEmpty()
-            if (inGroup.size >= 2) return inGroup
+            if (inGroup.size >= 2) return inGroup.filterNot { skipPrebuffer(it) }
         }
-        return zapChannels()
+        // 电影轮播的 metshop 源对同 IP 短时间重复请求会 302 限流，
+        // 提前占住两个预播槽只会彼此踩踏。不预缓冲它，按 OK / 切台直接起播即可
+        // （实测首帧 <1s）。切台序列本身仍包含这些台，全屏上下键照常能切到。
+        return zapChannels().filterNot { skipPrebuffer(it) }
     }
+
+    /** 电影轮播 / 少儿轮播的 metshop 源不适合提前预缓冲（限流），只在用户真正点时直接起播 */
+    private fun skipPrebuffer(ch: Channel): Boolean =
+        ch.group == ChannelGroups.MOVIE_ROTATION || ch.group == ChannelGroups.KIDS
 
     /**
      * 全屏上下键与预播预测共用的频道序列。
@@ -1950,12 +2196,18 @@ class MainActivity : Activity() {
             .setUri(url)
             // 明确告诉播放器这是 HLS：否则它要靠嗅探去猜格式，猜错还要重来一遍，
             // 这一来一回就是起播里最冤的那几百毫秒。
-            .apply { if (isHls(url)) setMimeType(MimeTypes.APPLICATION_M3U8) }
+            // hlsRetryUrl 是「嗅探已经猜错一次」的地址，这里直接强指 HLS，不再走嗅探。
+            .apply { if (isHls(url) || url == hlsRetryUrl) setMimeType(MimeTypes.APPLICATION_M3U8) }
             .build()
 
 
     private fun playChannel(channel: Channel) {
         if (destroyed) return
+        // 省份导航项不是真频道：误触（如数字键、触摸）时下钻或忽略，绝不当直播起播
+        if (isProvinceEntry(channel)) {
+            drillProvince(channel.name)
+            return
+        }
         // 播客节目行本身没有音频地址：按 OK 是「打开这一档的分集」，不是起播
         if (channel.isPodcast) {
             openEpisodePanel(channel)
@@ -2109,6 +2361,30 @@ class MainActivity : Activity() {
             return
         }
 
+        // ①b 槽里正在缓冲这个台、而且已经攒到数据，只是还没过 1.2s 起播门槛。
+        //
+        // 以前这种情况算「未命中」：去主播放器上再建一条一模一样的流。结果是两条
+        // 同源流平分带宽，两条都变慢——等于自己拖自己 2~3 秒，还白占一个解码器。
+        // 而那个槽只差最后几百毫秒就能出图，直接接管才是最快的。
+        // 这一步覆盖的正是「连按两次方向键」这种最常见的场景：预测猜对了，
+        // 但按下时槽还没 READY，于是每次都退化成冷启动。
+        val warming = preSlots.firstOrNull { s ->
+            !s.failed && s.channel?.name == ch.name &&
+                s.player.playbackState == Player.STATE_BUFFERING &&
+                // 直播的 timeline 是绝对值（十几位数），只能靠「缓冲点是否已越过播放点」
+                // 判断是否真的下到数据；没数据的死槽不接管，交给下面直接起播换线。
+                s.player.bufferedPosition > s.player.currentPosition
+        }
+        if (warming != null) {
+            syncUrlIndexFromPre(warming, ch)
+            showZapPending(ch)
+            swapToPre(warming, allowBuffering = true)
+            // 接管的是还在缓冲的播放器：必须上弦。它可能是条卡死的线，
+            // 没有看门狗就会一直黑着没人管。
+            if (player?.playbackState != Player.STATE_READY) armFirstFrameWatchdog(ch)
+            return
+        }
+
         // ② 没有现成画面可换：直接在主播放器上起播，不再「停下来等预播」。
         //
         // 原做法是把旧画面冻住、等预播槽变 READY（最多 3.5 秒）。实测这笔等待基本是白等：
@@ -2182,6 +2458,14 @@ class MainActivity : Activity() {
     /** 地址里带 m3u8 就按 HLS 处理；没有后缀的（罕见）留给播放器自己判断 */
     private fun isHls(url: String): Boolean {
         val path = url.substringBefore('?').lowercase()
+        // rtmp:// 是 FLV 流，交给提取器嗅探即可；绝不能套 HLS 的 MIME，
+        // 否则播放器会按 m3u8 去解，直接报格式错误。
+        if (path.startsWith("rtmp://") || path.startsWith("rtmps://")) return false
+        // 电影轮播那批源是 live.metshop.top 的虎牙/YY 直播转流，路径 /huya/23734246
+        // 是纯数字、没有扩展名，但返回的是 video/x-flv（渐进式流，不是 HLS）。
+        // 套 HLS MIME 会让 ExoPlayer 按 m3u8 去解，直接 UnrecognizedInputFormat；
+        // 交给 MediaParser/提取器嗅探 FLV 头才能正常起播。
+        if (path.contains("live.metshop.top/")) return false
         if (path.endsWith(".m3u8") || path.endsWith(".m3u")) return true
         // 少数台（翡翠台 https://…/163189/fct/）清单地址是目录形式，没有扩展名。
         // 不给 MIME 提示时 ExoPlayer 会用提取器逐个嗅探，最后一个都对不上，
@@ -2952,11 +3236,17 @@ class MainActivity : Activity() {
         if (focusInGroups) {
             // 停在「有声书」/「播客」上按 OK：直接铺开封面墙（右栏太窄，摆不下书架）
             val g = groups.getOrNull(groupIndex)?.name
-            if (g == ChannelGroups.AUDIOBOOK || g == ChannelGroups.PODCAST) openShelf(g)
+            if (g == movieGroupName) openMovie()
+            else if (g == ChannelGroups.AUDIOBOOK || g == ChannelGroups.PODCAST) openShelf(g)
             else enterChannels()
             return
         }
         val ch = focusedChannel() ?: return
+        // 地方频道二级目录：OK 省份导航项＝下钻到该省频道列表
+        if (isProvinceEntry(ch)) {
+            drillProvince(ch.name)
+            return
+        }
         if (ch.isPodcast) {
             openEpisodePanel(ch)
             return
@@ -3111,6 +3401,11 @@ class MainActivity : Activity() {
                     return true
                 }
                 if (!focusInGroups) {
+                    // 地方频道三级：在某省频道列表按返回＝退回省份列表
+                    if (groups.getOrNull(groupIndex)?.name == ChannelGroups.LOCAL && localProvince != null) {
+                        drillProvince(null)
+                        return true
+                    }
                     backToGroups()
                     return true
                 }
@@ -3126,14 +3421,14 @@ class MainActivity : Activity() {
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
                 val up = code == KeyEvent.KEYCODE_DPAD_UP
                 if (fullscreen) {
-                    // 播客是点播：上下键＝上一集 / 下一集，比在空频道里切台有用
+                    // 播客是点播：上下键＝下一集 / 上一集（↑ 往下走），比在空频道里切台有用
                     if (currentEpisode != null) {
-                        stepEpisode(if (up) -1 else 1)
+                        stepEpisode(if (up) 1 else -1)
                         return true
                     }
-                    // 全屏时上下键＝上一个 / 下一个频道（像电视遥控器的 CH+/-），
+                    // 全屏时上下键＝下一个 / 上一个频道（按用户要求：↑ 指向下换台），
                     // 不唤出列表，只弹一条顶部 OSD 说明切到了哪个台
-                    zapChannel(if (up) -1 else 1)
+                    zapChannel(if (up) 1 else -1)
                     return true
                 }
                 if (focusInGroups) {
@@ -3177,8 +3472,15 @@ class MainActivity : Activity() {
                     showListOnCurrentChannel()
                     return true
                 }
-                // 左键＝收起：从右栏回到分组栏
-                if (!focusInGroups) backToGroups()
+                // 左键＝收起：从右栏回到分组栏。
+                // 地方频道三级：在某省频道列表按左键先退回省份列表
+                if (!focusInGroups) {
+                    if (groups.getOrNull(groupIndex)?.name == ChannelGroups.LOCAL && localProvince != null) {
+                        drillProvince(null)
+                    } else {
+                        backToGroups()
+                    }
+                }
                 return true
             }
             // ---- 物理换台键 CH+/-（机顶盒遥控器最常见的 P+/P-）----
@@ -3283,8 +3585,18 @@ class MainActivity : Activity() {
                 runCatching { slot.player.clearMediaItems() }
             }
             if (::radioBackdrop.isInitialized) runCatching { radioBackdrop.setAnimating(false) }
-            Log.i("XiaoHeiTV", "onTrimMemory level=$level：已释放 ${preSlots.size} 个预播槽解码资源")
+            Log.i("XiaoHeiTV", "onTrimMemory level=$level：已释放 ${preSlots.size} 个预播槽解码资源 heap=${heapMb()}MB")
         }
+    }
+
+    /**
+     * 顺手记一笔 Java 堆占用。现场崩过两次 OutOfMemoryError（一次在字幕渲染、
+     * 一次在清单写入），只有堆栈看不出「从什么时候开始涨的」；挂到每次换台和
+     * 内存回收的日志上，拿一份 logcat 就能看出是缓慢泄漏还是一次性峰值。
+     */
+    private fun heapMb(): Long {
+        val rt = Runtime.getRuntime()
+        return (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024)
     }
 
     override fun onStop() {
@@ -3437,6 +3749,14 @@ class MainActivity : Activity() {
          * 基本就是「TCP 连上但一个字节不给」，没必要再等满档位预算。
          */
         const val MANIFEST_STALL_MS = 4_000L
+
+        /**
+         * RTMP 专用首帧预算 15s。
+         *
+         * RTMP 要先完成握手再等服务器推来一个关键帧，台湾那批源实测常态 3~8s，
+         * 用 HLS 的 6s 预算会把好线误判成死线；15s 只对 rtmp:// 生效，不影响其它源。
+         */
+        const val RTMP_FIRST_FRAME_TIMEOUT_MS = 15_000L
 
         /** 4s：回退提示（「已回到 X」）在画面上停留的时间，够看清又不碍事 */
         const val HINT_PIN_MS = 4_000L

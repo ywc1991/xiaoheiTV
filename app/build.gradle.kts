@@ -12,13 +12,52 @@ android {
         // 19 (Android 4.4)：4.4 是国产老盒子/老电视最后一代常见系统。
         // 再往下（4.0~4.3）不覆盖——那批机器没有 TLS 1.2、没有可用的 HLS 解码路径，
         // 强行支持只会得到「能装不能播」。
+        // Android 4.3 的兼容包走独立的 legacy18 flavor，不改这里。
         minSdk = 19
         // 33 是兼顾老电视安装器的稳妥值，避免过高 targetSdk 被旧 PackageManager 拒解析
         targetSdk = 33
-        versionCode = 66
-        versionName = "2.23.1"
+        versionCode = 67
+        versionName = "3.0.0"
         // 4.4 没有原生 multidex（只有 5.0+ 才有），方法数超 64K 必须靠支持库
         multiDexEnabled = true
+        // 捕获器在 MultiDex.install 之前就要用，必须留在主 dex
+        multiDexKeepProguard = file("multidex-keep.pro")
+    }
+
+    // AGP 8.x 默认不生成 BuildConfig；影视模块开关依赖它
+    buildFeatures {
+        buildConfig = true
+    }
+
+    // 影视模块开关：
+    //   debug 包  → 显示（装自己电视做测试）
+    //   release 包 → 隐藏（正式发版不出现该模块，入口与 Activity 一起关掉）
+    // 需要临时在 release 里验证影视：./gradlew assembleMainstreamRelease -Pmovie=true
+    val movieOverride = (project.findProperty("movie") as String?)?.toBoolean()
+
+    // Pioneer U700 等 Android 4.3 电视单独出一个 flavor：
+    // mainstream 保持原有全部配置（已适配电视 / 线上版继续用它），
+    // 只有 legacy18 降到 API 18，并用该 flavor 专属 manifest 覆盖 Media3 的 minSdk 声明。
+    flavorDimensions += "api"
+    productFlavors {
+        create("mainstream") {
+            dimension = "api"
+            // 已适配的电视沿用以往的完整 keep 规则，改动零影响
+            proguardFiles("proguard-mainstream.pro")
+        }
+        create("legacy18") {
+            dimension = "api"
+            minSdk = 18
+            // 不用整库 keep：老电视 Dalvik dexopt 对 dex 体积敏感，
+            // 依赖库自带的 consumer rules 已经保住反射入口，让 R8 正常瘦身。
+        }
+        create("legacy16") {
+            dimension = "api"
+            minSdk = 16
+            // Android 4.1 / 4.2（Jelly Bean）：这批机器仍有 MediaCodec（API 16 引入）
+            // 和 TLS 1.2，硬解和 https 源都走得通，属于「值得救一把」的最低档。
+            // 再往下的 4.0.4 两者皆无，不覆盖——那档只能软解 + TLS1.0，能装不能播。
+        }
     }
 
     signingConfigs {
@@ -38,10 +77,24 @@ android {
     }
 
     buildTypes {
+        debug {
+            // 自用测试包：显示影视模块（入口 + Activity 都可用，便于 adb 直接进入）
+            buildConfigField("boolean", "MOVIE_ENABLED", "true")
+            manifestPlaceholders["movieExported"] = "true"
+        }
         release {
-            isMinifyEnabled = false
+            // Android 4.4 / 1GB 老电视：dexopt 阶段对 dex 体积敏感（Dalvik linearalloc
+            // 通常只有 5~8MB）。未压缩时主 dex 8.5MB，老机器上容易 dexopt 失败或
+            // 「装上打不开」。开 R8 后可压到 3MB 级，且本工程没有反射依赖字段名的
+            // 序列化（JSON 全部按字符串 key 显式解析），混淆安全。
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("release")
+            // 正式发版：默认隐藏影视模块；-Pmovie=true 可在 release 里临时打开验证
+            val enabled = movieOverride ?: false
+            buildConfigField("boolean", "MOVIE_ENABLED", enabled.toString())
+            manifestPlaceholders["movieExported"] = enabled.toString()
         }
     }
 
@@ -69,8 +122,14 @@ dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
     implementation("androidx.media3:media3-exoplayer:1.4.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.4.1")
+    // 港澳台有一批 rtmp:// 源（f13h.mine.nu），ExoPlayer 需要这个模块才能解 RTMP/FLV
+    implementation("androidx.media3:media3-datasource-rtmp:1.4.1")
     implementation("androidx.media3:media3-ui:1.4.1")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("androidx.annotation:annotation:1.9.1")
     implementation("com.github.bumptech.glide:glide:4.16.0")
+    // 影视模块「扫码添加源」：电视生成二维码，手机扫码提交片源。
+    // ZXing core 是纯 Java、无 Android 框架依赖，API 1 起可用，兼容 4.3/4.4；
+    // R8 后增量很小，不影响老电视 dexopt。
+    implementation("com.google.zxing:core:3.5.3")
 }

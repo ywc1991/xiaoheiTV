@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 仅 legacy18 flavor 生效：Media3 1.4.1 声明 minSdk 19，
+     这里只覆盖 manifest 合并器的检查。mainstream flavor 完全没有这段，
+     因此已适配电视拿到的包与改动前逐字节一致。 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-sdk tools:overrideLibrary="androidx.media3.exoplayer,androidx.media3.exoplayer.hls,androidx.media3.ui,androidx.media3.common,androidx.media3.datasource,androidx.media3.datasource.rtmp,androidx.media3.decoder,androidx.media3.container,androidx.media3.database,androidx.media3.extractor,androidx.media,androidx.media3.exoplayer.dash,androidx.media3.exoplayer.rtsp,androidx.media3.exoplayer.smoothstreaming" />
+
+</manifest>

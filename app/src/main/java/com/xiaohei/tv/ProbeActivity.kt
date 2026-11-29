@@ -12,6 +12,7 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -46,6 +47,7 @@ class ProbeActivity : ComponentActivity() {
     private val results = StringBuilder()
 
     private var recorded = false
+    private var hlsRetried = false
 
     private lateinit var status: TextView
 
@@ -97,6 +99,27 @@ class ProbeActivity : ComponentActivity() {
                 }
 
                 override fun onPlayerError(error: PlaybackException) {
+                    val url = queue.getOrNull(index)?.second ?: ""
+                    // 和主播放器一致：无扩展名的 m3u8（stream_0.php / lhox）会被嗅探判成
+                    // 「容器不认识」，这里带 MIME 强指重试一次，避免把好源误判成死线。
+                    if (!hlsRetried &&
+                        error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED &&
+                        url.isNotEmpty()
+                    ) {
+                        hlsRetried = true
+                        Log.i(TAG, "retry as HLS: $url")
+                        player?.let { p ->
+                            p.setMediaItem(
+                                MediaItem.Builder()
+                                    .setUri(url)
+                                    .setMimeType(MimeTypes.APPLICATION_M3U8)
+                                    .build()
+                            )
+                            p.prepare()
+                            p.playWhenReady = true
+                        }
+                        return
+                    }
                     val cause = error.cause?.javaClass?.simpleName
                     mark(false, "${error.errorCodeName}/${cause ?: "-"}")
                 }
@@ -116,7 +139,8 @@ class ProbeActivity : ComponentActivity() {
                     when {
                         line.startsWith("#EXTINF") ->
                             pending = line.substringAfterLast(',', "").trim()
-                        line.startsWith("http") -> {
+                        // rtmp 也要能自检：港澳台那批源就是 RTMP/FLV
+                        line.startsWith("http") || line.startsWith("rtmp") -> {
                             list += (pending ?: line) to line
                             pending = null
                         }
@@ -135,6 +159,7 @@ class ProbeActivity : ComponentActivity() {
         }
         val (name, url) = queue[index]
         recorded = false
+        hlsRetried = false
         status.text = "[${index + 1}/${queue.size}] $name\n$url"
         handler.postDelayed({ mark(false, "timeout") }, TIMEOUT_MS)
         runCatching {

@@ -29,6 +29,10 @@ class AdFilterDataSourceFactory(
     override fun createDataSource(): DataSource {
         val factory = DefaultHttpDataSource.Factory()
             .setUserAgent(userAgent)
+            // 电影轮播的聚合源是 https→302→虎牙 http 的跨协议重定向；
+            // Media3 默认只允许同协议跟随，跨协议会直接抛 302 错误。
+            // 打开后对所有源无害：不重定向的照直走，原本会因跨协议挂掉的源也能播。
+            .setAllowCrossProtocolRedirects(true)
             // 库默认连接超时 8 秒，对直播源来说太客气了：死线路要卡满 8 秒才报错。
             // 压到 3 秒，配合「不重试」和线路直通表，死链让位更快。
             .setConnectTimeoutMs(3_000)

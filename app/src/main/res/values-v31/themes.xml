@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+（API 31）强制使用系统 SplashScreen。
+     不声明的话，冷启动会先闪一帧系统默认白底，再进深色界面，
+     Google TV / Android TV 12+ 上尤其明显。
+     这里只把启动画面底色对齐应用主背景，图标沿用系统默认（自动取 app 图标），
+     让「点图标 → 进首屏」是同一个深色过渡，不闪白。 -->
+<resources>
+    <style name="Theme.XiaoHeiTV" parent="@android:style/Theme.NoTitleBar.Fullscreen">
+        <item name="android:windowBackground">@color/bg_main</item>
+        <item name="android:colorBackground">@color/bg_main</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:windowSplashScreenBackground">@color/bg_main</item>
+    </style>
+</resources>
