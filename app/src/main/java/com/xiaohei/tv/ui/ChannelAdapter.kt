@@ -43,9 +43,26 @@ class ChannelAdapter(
         favoriteNames: Set<String> = emptySet(),
         hideLogo: Boolean = false
     ) {
-        items.clear()
         // 按台名去重：同一频道在主源里常有多个镜像条目
-        items.addAll(channels.distinctBy { it.name })
+        val next = channels.distinctBy { it.name }
+        // 内容一模一样就别 notifyDataSetChanged：地方台的地区列会在切分组、
+        // 点频道、返回等多条路径里被重复渲染，每次全量重刷都会重建列表项、
+        // 把焦点丢掉（系统随后就近塞回分组列，表现为「焦点偏到收藏」）。
+        // 只有内容真的变了才重刷；只是收藏态变化时用范围刷新，不动列表结构。
+        val sameContent = next.size == items.size &&
+            next.indices.all { i ->
+                items[i].name == next[i].name && items[i].subtitle == next[i].subtitle
+            } && this.hideLogo == hideLogo
+        if (sameContent) {
+            val favChanged = favorites != favoriteNames
+            favorites = favoriteNames
+            if (favChanged) {
+                notifyItemRangeChanged(0, items.size)
+            }
+            return
+        }
+        items.clear()
+        items.addAll(next)
         favorites = favoriteNames
         this.hideLogo = hideLogo
         notifyDataSetChanged()

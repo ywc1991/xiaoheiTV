@@ -47,15 +47,20 @@ object UiMode {
      * - 手机横屏：屏宽 52%，比电视比例略宽，手指点列表项不至于太窄。
      * - 手机竖屏：屏宽 68%——之前 96% 几乎铺满整屏，列表显得过大、画面几乎看不到；
      *   收窄后右侧留出一条画面，面板仍然够两栏点击（左 36% / 右 64% 分摊）。
+     *
+     * [wide] = 地方台的三列形态（分组 / 地区 / 频道并排）。三列比两列多吃一列，
+     * 原宽度会把地区名和频道名一起挤成省略号，所以单独放宽一档：
+     * 电视 44%、手机竖屏 92%、手机横屏 76%。左栏宽度由 applyGroupColumnWidth
+     * 钉死在「窄档」上，所以放宽只作用在右边两列，第一列不会跟着变宽。
      */
-    fun panelWidthPx(c: Context): Int {
+    fun panelWidthPx(c: Context, wide: Boolean = false): Int {
         val w = c.resources.displayMetrics.widthPixels
         val device = deviceOf(c)
         val portrait = isPortrait(c)
         val ratio = when {
-            device == Device.PHONE && portrait -> 0.68f
-            device == Device.PHONE -> 0.52f
-            else -> 0.33f
+            device == Device.PHONE && portrait -> if (wide) 0.92f else 0.68f
+            device == Device.PHONE -> if (wide) 0.76f else 0.52f
+            else -> if (wide) 0.44f else 0.33f
         }
         return (w * ratio).toInt()
     }
