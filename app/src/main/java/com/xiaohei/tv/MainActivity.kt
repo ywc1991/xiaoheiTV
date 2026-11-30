@@ -902,6 +902,9 @@ class MainActivity : Activity() {
      */
     private fun renderRightPane() {
         val bucket = groups.getOrNull(groupIndex) ?: return
+        // 「电影轮播」和「地方台」不显示台标：轮播源多是虎牙/YY 转流，台标基本是错的；
+        // 地方台大量小频道没有台标，一列下来又空又乱。这两组只留文字。
+        val hideLogo = bucket.name == ChannelGroups.MOVIE_ROTATION || bucket.name == ChannelGroups.LOCAL
         if (bucket.name == ChannelGroups.LOCAL) {
             val prov = localProvince
             val list = if (prov == null) {
@@ -918,9 +921,9 @@ class MainActivity : Activity() {
             } else {
                 localByProvince[prov] ?: emptyList()
             }
-            channelAdapter.submit(list, store.favorites)
+            channelAdapter.submit(list, store.favorites, hideLogo)
         } else {
-            channelAdapter.submit(bucket.channels, store.favorites)
+            channelAdapter.submit(bucket.channels, store.favorites, hideLogo)
         }
     }
 

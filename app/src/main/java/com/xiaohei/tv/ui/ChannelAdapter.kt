@@ -30,11 +30,24 @@ class ChannelAdapter(
     private var favorites: Set<String> = emptySet()
     private var epg: Map<String, EpgEntry> = emptyMap()
 
-    fun submit(channels: List<Channel>, favoriteNames: Set<String> = emptySet()) {
+    /**
+     * 当前分组是否不显示台标。
+     * 「电影轮播」和「地方台」的频道名/台标来源太杂——轮播源多是虎牙/YY 转流，
+     * 地方台大量频道压根没有台标或是错的台标，一列摆下来又空又乱；
+     * 这两组直接只留文字，行首不留空位，看着更整齐。
+     */
+    private var hideLogo = false
+
+    fun submit(
+        channels: List<Channel>,
+        favoriteNames: Set<String> = emptySet(),
+        hideLogo: Boolean = false
+    ) {
         items.clear()
         // 按台名去重：同一频道在主源里常有多个镜像条目
         items.addAll(channels.distinctBy { it.name })
         favorites = favoriteNames
+        this.hideLogo = hideLogo
         notifyDataSetChanged()
     }
 
@@ -117,7 +130,8 @@ class ChannelAdapter(
             badge.visibility = if (!isNavEntry && c.name == playingName) View.VISIBLE else View.GONE
             itemView.isActivated = c.name == playingName
             // 优先使用打包的高清台标，未命中则回退 M3U 里的网络台标
-            val src = LogoAssets.logoPath(logo.context, c.name) ?: c.logo
+            // 「电影轮播」「地方台」两组不显示台标（见 hideLogo 注释）
+            val src = if (hideLogo) "" else LogoAssets.logoPath(logo.context, c.name) ?: c.logo
             if (src.isNotEmpty()) {
                 logo.visibility = View.VISIBLE
                 val req = Glide.with(logo).load(src)

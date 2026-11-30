@@ -16,8 +16,9 @@ android {
         minSdk = 19
         // 33 是兼顾老电视安装器的稳妥值，避免过高 targetSdk 被旧 PackageManager 拒解析
         targetSdk = 33
-        versionCode = 67
-        versionName = "3.0.0"
+        // 3.0.1：基于已发版 3.0.0，仅去掉「电影轮播」「地方台」的频道台标
+        versionCode = 72
+        versionName = "3.0.1"
         // 4.4 没有原生 multidex（只有 5.0+ 才有），方法数超 64K 必须靠支持库
         multiDexEnabled = true
         // 捕获器在 MultiDex.install 之前就要用，必须留在主 dex
