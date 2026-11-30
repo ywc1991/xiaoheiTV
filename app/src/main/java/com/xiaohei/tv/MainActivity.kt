@@ -179,13 +179,22 @@ class MainActivity : Activity() {
         groups.getOrNull(groupIndex)?.name == ChannelGroups.LOCAL
 
     /**
-     * 焦点此刻真正落在哪一列：0＝分组列，1＝地区列，2＝频道列。
+     * 地方台的「三列联动」只在手机上启用。
      *
-     * 只看 [focusInGroups] 不够——RecyclerView 重刷列表的一瞬间子项没有焦点，
-     * 那个空档里按方向键就会判错列。所以优先问「谁真的持有焦点」，
-     * 都拿不到时才回落到意图标记。
+     * 电视严格保持 3.0.1 的行为：右栏始终只有一列（省份列表 ↔ 某省频道），
+     * 不弹第三列、面板不换宽度、方向键 / OK / 返回全走老路径。
+     */
+    private fun localThreeColumns(): Boolean = isPhone
+
+    /**
+     * 焦点此刻真正落在哪一列：0＝分组列，1＝地区列（仅手机三列），2＝频道列。
+     *
+     * 电视端按老的 focusInGroups 二分判定即可（与 3.0.1 完全一致）；
+     * 手机三列才需要逐列问「谁真的持有焦点」——RecyclerView 重刷列表的一瞬间
+     * 子项没有焦点，那个空档里按方向键就会判错列。
      */
     private fun laneNow(): Int = when {
+        !localThreeColumns() -> if (focusInGroups) 0 else 2
         !::provinceList.isInitialized -> 0
         provinceList.visibility == View.VISIBLE && provinceList.hasFocus() -> 1
         channelList.hasFocus() -> 2
@@ -731,6 +740,8 @@ class MainActivity : Activity() {
      */
     private fun applyGroupColumnWidth() {
         if (!::groupColumn.isInitialized) return
+        // 电视保持 3.0.1 的 weight 分配，不钉死宽度；只有手机三列才需要钉死左栏
+        if (!localThreeColumns()) return
         val inner = UiMode.panelWidthPx(this, wide = false) - UiMode.panelMarginPx(this)
         val w = (inner * GROUP_COLUMN_WEIGHT / 100f).toInt().coerceAtLeast(1)
         val lp = groupColumn.layoutParams
@@ -768,13 +779,17 @@ class MainActivity : Activity() {
         if (!::laneHint.isInitialized) return
         val g = groups.getOrNull(groupIndex)?.name
         if (g == ChannelGroups.LOCAL) {
-            // 两列并排时，提示要说明「右边那列已经跟着变了」，用户才知道不用再按 OK
-            laneHint.text = when {
-                isPhone -> if (localProvince == null) "点地区看右边频道　点频道播放"
-                else "点频道播放　返回键回到地区"
-                localProvince == null -> "↑↓ 选地区（右边自动跟着换）　OK 进频道　← 返回分组"
-                else -> "↑↓ 选频道　OK 播放　← 返回地区"
+            if (!localThreeColumns()) {
+                // 电视：3.0.1 原文案，一字未改
+                laneHint.text = if (localProvince == null)
+                    "↑↓ 选省份　OK 进入频道　← 返回分组"
+                else
+                    "↑↓ 选频道　OK 播放　← 返回省份"
+                return
             }
+            // 手机两列并排：提示要说明「右边那列已经跟着变了」，用户才知道不用再按 OK
+            laneHint.text = if (localProvince == null) "点地区看右边频道　点频道播放"
+            else "点频道播放　返回键回到地区"
             return
         }
         laneHint.text = UiMode.hintText(
@@ -993,9 +1008,11 @@ class MainActivity : Activity() {
     /**
      * 渲染右栏。
      *
-     * 地方台＝两列并排：地区列（省份）＋ 频道列（该省频道），两列同时可见，
-     * 焦点在地区列上下移动时频道列自己跟着换，不再「一列顶掉一列」。
-     * 其他分组＝地区列整列收起，频道列独占，观感和旧版完全一致。
+     * 电视：完全沿用 3.0.1 的单列——地方台先在右栏列省份，选中某省后右栏换成该省频道，
+     * 一列顶替一列，面板宽度与列宽全程不变，按键路径一字未改。
+     *
+     * 手机：地方台＝两列并排，地区列（省份）＋ 频道列（该省频道），焦点在地区列上下移动时
+     * 频道列跟着换；其他分组收起地区列，频道列独占。
      *
      * 地区项是伪 Channel（group=provinceMarker、urls 为空），不会进播放/切台/收藏。
      */
@@ -1005,6 +1022,31 @@ class MainActivity : Activity() {
         // 地方台大量小频道没有台标，一列下来又空又乱。这两组只留文字。
         val hideLogo = bucket.name == ChannelGroups.MOVIE_ROTATION || bucket.name == ChannelGroups.LOCAL
         val local = bucket.name == ChannelGroups.LOCAL
+        if (!localThreeColumns()) {
+            // ---- 电视（3.0.1 原样）：右栏只有一列，省份列表 ↔ 某省频道 ----
+            if (local) {
+                val prov = localProvince
+                val list = if (prov == null) {
+                    localProvinces.map { name ->
+                        Channel(
+                            name = name,
+                            group = provinceMarker,
+                            logo = "",
+                            urls = emptyList(),
+                            subtitle = "${localByProvince[name]?.size ?: 0} 个频道",
+                            displayName = "${name}地区"
+                        )
+                    }
+                } else {
+                    localByProvince[prov] ?: emptyList()
+                }
+                channelAdapter.submit(list, store.favorites, hideLogo)
+            } else {
+                channelAdapter.submit(bucket.channels, store.favorites, hideLogo)
+            }
+            return
+        }
+        // ---- 手机：地区列 + 频道列并排 ----
         updateColumnsForFocus()
         if (local) {
             val provs = localProvinces.map { name ->
@@ -1035,14 +1077,14 @@ class MainActivity : Activity() {
     }
 
     /**
-     * 地方台的「第三列」什么时候出现——只在焦点真正进入第二列（地区列）时才展开。
+     * 地方台的「第三列」什么时候出现——仅手机，且焦点真正进入第二列（地区列）时才展开。
      *
-     * 焦点还停在分组列时保持发版的单列形态：点一下「地方台」，面板宽度、列宽、
-     * 视觉全都和旧版一模一样，不会一进组就多蹦出一列、面板突然变宽；
+     * 电视端恒为单列：show 永远 false，面板宽度、列宽、列数与 3.0.1 一模一样。
+     * 手机端焦点还停在分组列时也保持单列形态：点一下「地方台」不会蹦出一列、面板不突然变宽；
      * 只有按 → 或 OK 把焦点送进地区列，第三列才并排展开跟着地区实时换。
      */
     private fun updateColumnsForFocus() {
-        val show = inLocalGroup() && !focusInGroups
+        val show = localThreeColumns() && inLocalGroup() && !focusInGroups
         applyPanelWidth(show)
         setProvinceColumnVisible(show)
     }
@@ -1113,19 +1155,34 @@ class MainActivity : Activity() {
     }
 
     /**
-     * 地方台的「进 / 退」——按键语义与发版完全一致，只是第二列不再被顶掉：
-     * - 传省名＝下钻：第三列换成该省频道，焦点落到第三列首项（就是发版的「OK 下钻」）
-     * - 传 null＝退回：地区列原地不动，焦点回到地区列（就是发版的「← 返回省份列表」）
+     * 地方台的「进 / 退」。
+     *
+     * 电视（3.0.1 原样）：传省名＝右栏换成该省频道、焦点落右栏首项；
+     * 传 null＝右栏换回省份列表、焦点同样落右栏首项。
+     *
+     * 手机（三列）：传省名＝第三列换成该省频道；传 null＝第三列继续显示当前高亮省份，
+     * 地区列原地不动，焦点回到地区列。触摸操作不抢焦点。
      */
     private fun drillProvince(province: String?) {
+        if (!localThreeColumns()) {
+            // ---- 电视：3.0.1 的单列下钻，右栏一列顶替一列 ----
+            localProvince = province
+            renderRightPane()
+            pendingChannelPos = -1
+            channelList.scrollToPosition(0)
+            refreshHintForCurrentGroup()
+            handler.postDelayed({
+                if (destroyed) return@postDelayed
+                if (channelAdapter.size() > 0) focusChannelAt(0)
+            }, 16)
+            return
+        }
         if (province == null) {
             // 退回地区列：第三列继续显示当前高亮省份（两列本来就并排，内容不用变）
             localProvince = null
             renderRightPane()
             pendingChannelPos = -1
             refreshHintForCurrentGroup()
-            if (isPhone) return
-            focusProvinceAt(provinceCursor)
             return
         }
         localProvince = province
@@ -1135,20 +1192,17 @@ class MainActivity : Activity() {
         pendingChannelPos = -1
         channelList.scrollToPosition(0)
         refreshHintForCurrentGroup()
-        // 手机是触摸操作，没有焦点的概念，抢焦点只会在首项上闪一个白框
-        if (isPhone) return
-        handler.postDelayed({
-            if (destroyed) return@postDelayed
-            if (channelAdapter.size() > 0) focusChannelAt(0)
-        }, 16)
     }
 
-    /** 焦点进入右栏（「向右展开」）：地方台先落第二列（地区），其他分组直接落频道列 */
+    /**
+     * 焦点进入右栏（「向右展开」）。
+     * 电视：地方台落右栏的省份列表（3.0.1 原样）；手机：地方台先落第二列（地区）。
+     */
     private fun enterChannels() {
         if (groups.isEmpty()) return
         val bucket = groups[groupIndex]
         focusInGroups = false
-        if (bucket.name == ChannelGroups.LOCAL) {
+        if (localThreeColumns() && bucket.name == ChannelGroups.LOCAL) {
             enterProvinces()
             return
         }
@@ -1367,11 +1421,16 @@ class MainActivity : Activity() {
 
     private fun warmUpFocusedChannel() {
         if (destroyed || !resumed || panelOpen) return
-        // 焦点停在地区列：第三列只是预览，用户还没挑定哪个台，预热带宽全浪费
+        // 焦点停在地区列（仅手机三列）：第三列只是预览，用户还没挑定哪个台，预热带宽全浪费
         if (laneNow() == 1) return
-        // 必须按「频道列实际显示的内容」取台：地方台时 group.channels 是全部省的合集，
-        // 下标和第三列对不上，用旧写法会预热到一个完全不相干的台
-        val ch = channelAdapter.channelAt(focusedChannelPosition()) ?: return
+        val ch = if (localThreeColumns()) {
+            // 手机按「频道列实际显示的内容」取台：地方台的 group.channels 是全部省的合集，
+            // 下标和第三列对不上，用旧写法会预热到一个完全不相干的台
+            channelAdapter.channelAt(focusedChannelPosition()) ?: return
+        } else {
+            // 电视：3.0.1 原写法，右栏显示什么就预热什么
+            groups.getOrNull(groupIndex)?.channels?.getOrNull(focusedChannelPosition()) ?: return
+        }
         if (ch.name == currentChannel?.name) return
         // 电台不走预播：槽里音轨是禁用的，纯音频流永远 READY 不了
         if (ch.isAudio) return
@@ -2966,7 +3025,8 @@ class MainActivity : Activity() {
         // 焦点在分组栏时，长按 OK 不应该收藏「当前正在播的台」（那是误触）；
         // 地区项是伪频道（urls 为空），本来就不该进收藏
         if (laneNow() == 0 && !force) return
-        if (isProvinceEntry(ch)) return
+        // 手机三列的地区项是伪频道，不该进收藏；电视沿用 3.0.1 原行为
+        if (localThreeColumns() && isProvinceEntry(ch)) return
         store.toggleFavorite(ch.name)
         val added = ch.name in store.favorites
         // 收藏变化会影响「收藏」分组的成员，需要重建分组再恢复选中项
@@ -3508,14 +3568,18 @@ class MainActivity : Activity() {
             else enterChannels()
             return
         }
-        // 焦点在地区列：OK＝进这一省的频道。发版里这一步是「下钻、右栏换成该省频道」，
-        // 现在第三列本来就并排在右边，所以动作不变、只是地区列不再消失。
-        if (laneNow() == 1) {
+        // 手机三列：焦点在地区列，OK＝把第三列锁定到这一省
+        if (localThreeColumns() && laneNow() == 1) {
             val prov = localProvinces.getOrNull(focusedProvincePosition())
             if (prov != null) drillProvince(prov)
             return
         }
         val ch = focusedChannel() ?: return
+        // 电视单列：省份导航项在频道列里，OK＝下钻到该省频道（3.0.1 原样）
+        if (isProvinceEntry(ch)) {
+            drillProvince(ch.name)
+            return
+        }
         if (ch.isPodcast) {
             openEpisodePanel(ch)
             return

@@ -17,8 +17,8 @@ android {
         // 33 是兼顾老电视安装器的稳妥值，避免过高 targetSdk 被旧 PackageManager 拒解析
         targetSdk = 33
         // 3.0.1：基于已发版 3.0.0，仅去掉「电影轮播」「地方台」的频道台标
-        // 3.0.2：地方台焦点进第二列时并排弹出第三列（电视按键路径与 3.0.0 完全一致）
-        versionCode = 73
+        // 3.0.2：地方台并排第三列——仅手机生效；电视严格保持 3.0.1 单列与按键路径
+        versionCode = 74
         versionName = "3.0.2"
         // 4.4 没有原生 multidex（只有 5.0+ 才有），方法数超 64K 必须靠支持库
         multiDexEnabled = true
