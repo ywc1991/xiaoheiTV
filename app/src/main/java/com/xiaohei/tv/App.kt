@@ -31,7 +31,11 @@ class App : Application() {
         }
 
         // 上次如果闪退过，直接把堆栈显示出来，用户拍照即可反馈。
-        CrashGuard.showPendingReport(this)
+        // 未授权时不弹：此时用户连主界面都没进去过，先让他完成授权，
+        // 否则冷启动会先蹦一页堆栈、再蹦授权页，顺序很乱。
+        if (LicenseGate.isGranted(this)) {
+            CrashGuard.showPendingReport(this)
+        }
     }
 
     /**

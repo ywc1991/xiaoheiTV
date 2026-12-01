@@ -43,8 +43,13 @@
          让返回键仍然走 onBackPressed 老路径，避免遥控器返回键与自绘返回逻辑打架。
          这几个属性在低版本系统上都只是被忽略，不会引起安装或运行问题。 -->
 
+        <!-- 启动入口是 LicenseActivity（首次安装要求输入授权码）。
+             已授权时它不停留，直接转进 MainActivity，界面上看不出多了一页。
+             把入口放在它而不是 MainActivity 的原因：MainActivity 是 singleTask，
+             在它 onCreate 里跳走再 finish 会让整个 task 被回收，授权页跟着消失。
+             MainActivity 的 exported 已改为 false，只能由本应用内部拉起。 -->
         <activity
-            android:name=".MainActivity"
+            android:name=".ui.LicenseActivity"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|layoutDirection|locale|mcc|mnc|touchscreen|navigation"
             android:exported="true"
             android:launchMode="singleTask"
@@ -55,6 +60,13 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|layoutDirection|locale|mcc|mnc|touchscreen|navigation"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:screenOrientation="unspecified" />
 
         <activity
             android:name=".ui.SettingsActivity"

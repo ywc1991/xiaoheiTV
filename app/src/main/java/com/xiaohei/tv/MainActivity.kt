@@ -66,6 +66,7 @@ import com.xiaohei.tv.player.TlsRelax
 import com.xiaohei.tv.stability.MemoryGuard
 import com.xiaohei.tv.ui.BookAdapter
 import com.xiaohei.tv.ui.ChannelAdapter
+import com.xiaohei.tv.ui.LicenseActivity
 import com.xiaohei.tv.ui.MovieActivity
 import com.xiaohei.tv.ui.EpisodeAdapter
 import com.xiaohei.tv.ui.GroupAdapter
@@ -508,6 +509,14 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 授权门（双保险）：正常启动走 LicenseActivity，这里的判断只在
+        // 有人绕过入口直接拉起主界面时生效。未授权时不初始化播放器、不建网络、
+        // 不碰预播槽，直接把用户送到授权页。
+        if (!LicenseGate.isGranted(this)) {
+            startActivity(Intent(this, LicenseActivity::class.java))
+            finish()
+            return
+        }
         CrashGuard.notePhase("onCreate")
         conservative = DeviceProfile.isConservative(this)
         // 鸿蒙设备额外关异步解码队列；安卓设备这里是 false，行为与改动前一致。
