@@ -18,7 +18,8 @@ android {
         targetSdk = 33
         // 3.0.1：基于已发版 3.0.0，仅去掉「电影轮播」「地方台」的频道台标
         // 3.0.2：地方台并排第三列，手机 + 电视都启用（借鉴小黑HD的三列展开）
-        versionCode = 75
+        // 76：修复分组列 width+weight 双设导致面板放宽时左栏二次变宽
+        versionCode = 76
         versionName = "3.0.2"
         // 4.4 没有原生 multidex（只有 5.0+ 才有），方法数超 64K 必须靠支持库
         multiDexEnabled = true

@@ -731,11 +731,18 @@ class MainActivity : Activity() {
      */
     private fun applyGroupColumnWidth() {
         if (!::groupColumn.isInitialized) return
-        val inner = UiMode.panelWidthPx(this, wide = false) - UiMode.panelMarginPx(this)
-        val w = (inner * GROUP_COLUMN_WEIGHT / 100f).toInt().coerceAtLeast(1)
-        val lp = groupColumn.layoutParams
-        if (lp.width != w) {
+        val lp = groupColumn.layoutParams as? LinearLayout.LayoutParams ?: return
+        // 面板宽度本身就是列表可用宽度（margin 在面板外），不能把 margin 再减一次。
+        // 这里钉死成「窄面板 + weight 36」那一档，也就是上一版电视单列的左栏宽度。
+        val panelW = UiMode.panelWidthPx(this, wide = false)
+        val dividerPx = (1f * resources.displayMetrics.density).toInt().coerceAtLeast(1)
+        val w = ((panelW - dividerPx) * GROUP_COLUMN_WEIGHT / 100f).toInt().coerceAtLeast(1)
+        // 关键：必须同时清掉 weight。LinearLayout 对「固定 width 且 weight>0」的子 View
+        // 会在剩余空间里再按 weight 分一次——面板放宽到 44% 时左栏因此再次变宽，
+        // 这就是「点地方台第一排变宽」的根因。
+        if (lp.width != w || lp.weight != 0f) {
             lp.width = w
+            lp.weight = 0f
             groupColumn.layoutParams = lp
         }
     }
