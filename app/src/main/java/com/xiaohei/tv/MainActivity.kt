@@ -652,6 +652,18 @@ class MainActivity : Activity() {
                 // 电视走到这里通常是 OK 键（已由按键逻辑处理），这里只服务触摸路径。
                 if (isPhone) updateColumnsForFocus()
                 drillProvince(province.name)
+            },
+            onFocus = { province ->
+                // 手机触摸第一次点击只会让地区项聚焦、不触发 onClick（focusableInTouchMode）。
+                // 所以「焦点落到地区上」的那一刻就把第三列切成该省频道，不用等第二次点击。
+                // 电视端焦点移动由 moveProvinceFocus 走同一套 previewProvince，这里不重复插手。
+                if (isPhone && !justLaunched()) {
+                    val idx = localProvinces.indexOf(province.name)
+                    if (idx >= 0) {
+                        provinceCursor = idx
+                        previewProvince(idx)
+                    }
+                }
             }
         )
 

@@ -20,7 +20,8 @@ android {
         // 3.0.2：地方台并排第三列，手机 + 电视都启用（借鉴小黑HD的三列展开）
         // 76：修复分组列 width+weight 双设导致面板放宽时左栏二次变宽
         // 77：借鉴小黑HD——焦点落在地方台分组项即展开地区列+频道列；手机点地区即展示对应频道
-        versionCode = 77
+        // 78：手机地区项获得焦点（触摸第一次点击）即切第三列，不必等第二次 onClick
+        versionCode = 78
         versionName = "3.0.2"
         // 4.4 没有原生 multidex（只有 5.0+ 才有），方法数超 64K 必须靠支持库
         multiDexEnabled = true

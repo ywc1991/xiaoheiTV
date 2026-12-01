@@ -22,7 +22,12 @@ import com.xiaohei.tv.model.Channel
  */
 class ChannelAdapter(
     private val onClick: (Channel) -> Unit,
-    private val onLongClick: (Channel) -> Unit = {}
+    private val onLongClick: (Channel) -> Unit = {},
+    /**
+     * 列表项获得焦点时回调。手机触摸第一次点击只会让项聚焦（focusableInTouchMode），
+     * 不触发 onClick——地区列靠这个回调在「焦点落到地区上」的那一刻就切换第三列。
+     */
+    private val onFocus: (Channel) -> Unit = {}
 ) : RecyclerView.Adapter<ChannelAdapter.ChannelVH>() {
 
     private val items = mutableListOf<Channel>()
@@ -114,6 +119,10 @@ class ChannelAdapter(
             // 焦点小字变白：直接用代码控制，比 XML 状态列表更可靠
             itemView.setOnFocusChangeListener { _, hasFocus ->
                 meta.setTextColor(metaColor(hasFocus))
+                if (hasFocus) {
+                    val pos = bindingAdapterPosition
+                    if (pos != RecyclerView.NO_POSITION) onFocus(items[pos])
+                }
             }
         }
 
