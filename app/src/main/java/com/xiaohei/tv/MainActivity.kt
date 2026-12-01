@@ -648,6 +648,9 @@ class MainActivity : Activity() {
         provinceAdapter = ChannelAdapter(
             onClick = { province ->
                 if (justLaunched()) return@ChannelAdapter
+                // 手机：点一次地区就确保两列铺开，再把第三列换成该地区的频道。
+                // 电视走到这里通常是 OK 键（已由按键逻辑处理），这里只服务触摸路径。
+                if (isPhone) updateColumnsForFocus()
                 drillProvince(province.name)
             }
         )
@@ -1042,14 +1045,15 @@ class MainActivity : Activity() {
     }
 
     /**
-     * 地方台的「第三列」什么时候出现——只在焦点真正进入第二列（地区列）时才展开。
+     * 地方台的「第二、三列」什么时候出现——焦点一落在「地方台」分组项就展开。
      *
-     * 焦点还停在分组列时保持发版的单列形态：点一下「地方台」，面板宽度、列宽、
-     * 视觉全都和旧版一模一样，不会一进组就多蹦出一列、面板突然变宽；
-     * 只有按 → 或 OK 把焦点送进地区列，第三列才并排展开跟着地区实时换。
+     * 借鉴小黑HD：左侧选中「地方频道」分类的那一刻，地区列和频道列就并排铺开，
+     * 不用再先把焦点挪进第二列。电视上用方向键把焦点移到「地方台」即弹出；
+     * 手机上点一下「地方台」同样是进组即展开，再点第二列地区，第三列换成该省频道。
+     * 左栏宽度已钉死，面板放宽时第一列完全不动。
      */
     private fun updateColumnsForFocus() {
-        val show = inLocalGroup() && !focusInGroups
+        val show = inLocalGroup()
         applyPanelWidth(show)
         setProvinceColumnVisible(show)
     }
@@ -1250,7 +1254,11 @@ class MainActivity : Activity() {
         enterChannels()
     }
 
-    /** 焦点回到左栏（「收起」）：第三列同时收起，回到发版的单列形态 */
+    /**
+     * 焦点回到左栏（「收起」）。
+     * 地方台仍保持展开——借鉴小黑HD，焦点在「地方台」分组项上时地区列+频道列就并排铺着；
+     * 只有切到别的分组，updateColumnsForFocus 才会把这两列收起。
+     */
     private fun backToGroups() {
         focusInGroups = true
         pendingChannelPos = -1
