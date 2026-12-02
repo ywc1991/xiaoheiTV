@@ -393,17 +393,45 @@
                         android:background="@color/divider"
                         android:visibility="gone" />
 
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/channelList"
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="62"
-                        android:clipChildren="false"
-                        android:clipToPadding="false"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:paddingBottom="12dp"
-                        tools:listitem="@layout/item_channel" />
+                        android:orientation="vertical">
+
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/channelList"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:clipChildren="false"
+                            android:clipToPadding="false"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="8dp"
+                            android:paddingBottom="12dp"
+                            tools:listitem="@layout/item_channel" />
+
+                        <!-- 频道列表底部：一个显式的「刷新去广告」文字入口。
+                             点一下只是把当前这一路重新起播，不改播放器起播点。 -->
+                        <TextView
+                            android:id="@+id/refreshAdBtn"
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:layout_marginStart="10dp"
+                            android:layout_marginEnd="10dp"
+                            android:layout_marginBottom="6dp"
+                            android:background="@drawable/source_line_bg"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="sans-serif-medium"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="0.02"
+                            android:text="刷新去广告"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp" />
+
+                    </LinearLayout>
 
                 </LinearLayout>
             </LinearLayout>
@@ -424,7 +452,7 @@
                 android:paddingTop="10dp"
                 android:paddingEnd="16dp"
                 android:paddingBottom="14dp"
-                android:text="↑↓ 选择　OK 播放　← 返回&#10;长按 OK 收藏　菜单 设置"
+                android:text="点击左上角logo检查更新&#10;长按 OK 收藏 · 菜单切换线路"
                 android:textColor="@color/text_secondary"
                 android:textSize="11sp" />
 

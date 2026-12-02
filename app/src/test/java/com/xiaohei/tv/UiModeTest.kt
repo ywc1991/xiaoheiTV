@@ -9,23 +9,19 @@ import org.junit.Test
 class UiModeTest {
 
     @Test
-    fun hintText_distinguishes_phone_from_tv() {
+    fun hintText_is_short_and_uniform_across_devices() {
         val phoneHint = UiMode.hintText(phone = true, isPodcast = false, isAudiobook = false)
         val tvHint = UiMode.hintText(phone = false, isPodcast = false, isAudiobook = false)
-        assertTrue(phoneHint.contains("点分组"))
-        assertTrue(phoneHint.contains("点频道"))
-        assertTrue(phoneHint.contains("横竖屏") || phoneHint.contains("画面点击"))
-        assertTrue(tvHint.contains("↑↓"))
-        assertTrue(tvHint.contains("OK"))
-    }
-
-    @Test
-    fun hintText_podcast_and_audiobook_are_touch_friendly_on_phone() {
         val podcast = UiMode.hintText(phone = true, isPodcast = true, isAudiobook = false)
         val book = UiMode.hintText(phone = true, isPodcast = false, isAudiobook = true)
-        assertTrue(podcast.contains("点节目"))
-        assertTrue(book.contains("点封面"))
-        assertFalse(podcast.contains("OK 打开书架"))
+        assertEquals(phoneHint, tvHint)
+        assertEquals(phoneHint, podcast)
+        assertEquals(phoneHint, book)
+        assertTrue(tvHint.contains("点击左上角logo检查更新"))
+        assertTrue(tvHint.contains("长按 OK 收藏"))
+        assertTrue(tvHint.contains("菜单切换线路"))
+        assertFalse(tvHint.contains("↑↓"))
+        assertFalse(tvHint.contains("OK 播放"))
     }
 
     @Test

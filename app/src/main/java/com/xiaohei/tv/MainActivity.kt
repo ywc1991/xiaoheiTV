@@ -1,7 +1,11 @@
 package com.xiaohei.tv
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.drawable.ColorDrawable
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -11,9 +15,12 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.GestureDetector
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -142,6 +149,8 @@ class MainActivity : Activity() {
     private lateinit var infoProgram: TextView
     private lateinit var errorHint: TextView
     private lateinit var loadingBar: com.xiaohei.tv.ui.SpinRingView
+    /** 频道列表下方的一键「刷新去广告」 */
+    private lateinit var refreshAdBtn: TextView
 
     /** 手机 or 电视：决定面板宽度、提示文案、是否启用触摸手势。冷启动时定一次。 */
     private var isPhone = false
@@ -258,6 +267,8 @@ class MainActivity : Activity() {
     /** 换集时让上一集还没下完的字幕结果作废 */
     private var transcriptSeq = 0
 
+    /** 频道列表里按菜单键弹出的「手动换源」对话框 */
+    private var sourceDialog: AlertDialog? = null
     /** 分集面板是否展开（展开时方向键交给分集列表，返回逐层退出） */
     private var panelOpen = false
     /** 章节面板是从书架打开的：返回时回书架，而不是回两栏列表 */
@@ -317,30 +328,6 @@ class MainActivity : Activity() {
     /** 主播放器本轮起播已完成的数据加载次数：0 = 连清单都没拉下来（典型死线） */
     private var activeLoadsDone = 0
 
-    /**
-     * 最近一个**真正出过图**的台与线路。
-     *
-     * 用途只有一个：用户切到的台所有线路都失败时，回退到它继续播，
-     * 而不是把屏幕停在「全黑 + 一句提示」。电视是「打开就得有画面」的设备，
-     * 黑屏比「播着别的台 + 一行说明」糟糕得多。
-     */
-    private var lastGoodChannel: Channel? = null
-    private var lastGoodUrl: String = ""
-
-    /** 正在执行「回退到上一个能播的台」：防止两个台互相失败时来回弹 */
-    private var fallingBack = false
-
-    /**
-     * 救援时已经试过的台名。
-     *
-     * 刚启动就踩到死台时没有「上一个能播的台」可回退，只能往后找一个能播的顶上；
-     * 这里记住试过哪些，避免在几个死台之间来回打转。出图后清零。
-     */
-    private val rescueTried = HashSet<String>()
-
-    /** 提示条被「已回到 X」这类文案占用：出图时先别清，给用户 4 秒看清 */
-    private var pinnedHint = false
-
     /** 退到后台（含被设置页盖住）的时刻：回来时据此判断要不要跳回直播点 */
     private var pausedAt = 0L
 
@@ -359,6 +346,18 @@ class MainActivity : Activity() {
 
     /** 当前这条线是否已经正常出过图：只有出过图之后的 BUFFERING 才算真卡顿 */
     private var settledChannel: String? = null
+
+    /**
+     * 这条线切过来之后，画面有没有真的画出第一帧。
+     *
+     * 画面用的是 TextureView + keep_content_on_player_reset，切台时旧帧会一直留着，
+     * 直到新流送来第一帧。所以「只听到声音、画面停在上一台」＝音频在走但视频帧没来：
+     * 要么在等关键帧，要么这条线的视频轨本身解不出来。靠 [videoWatchdog] 兜底。
+     */
+    private var videoFrameSeen = false
+
+    /** 视频首帧兜底的补救次数：1 请求关键帧、2 重挂画面、3 换线路 */
+    private var videoFixTries = 0
 
     /** 一个预播槽：一台静音、不接画面的播放器 + 它当前缓冲的目标 */
     private class PreSlot(
@@ -403,6 +402,17 @@ class MainActivity : Activity() {
     private val goodLine = HashMap<String, String>()
 
     private fun goodUrlFor(name: String): String? = goodLine[name] ?: store.goodLine(name)
+
+    /**
+     * 频道行第二行标「线路几」用：正在播的台取真实播放索引，其余台取记住的好线；
+     * 都没有就落到第 1 条，保证显示的一定是 1..N 范围内的序号。
+     */
+    private fun selectedLineIndex(ch: Channel): Int {
+        val url = if (ch.name == currentChannel?.name) ch.urls.getOrNull(urlIndex)
+        else goodUrlFor(ch.name)
+        val i = ch.urls.indexOf(url)
+        return if (i >= 0) i else 0
+    }
 
     private fun rememberGoodLine(name: String, url: String) {
         goodLine[name] = url
@@ -570,6 +580,19 @@ class MainActivity : Activity() {
         infoProgram = findViewById(R.id.infoProgram)
         errorHint = findViewById(R.id.errorHint)
         loadingBar = findViewById(R.id.loadingBar)
+        refreshAdBtn = findViewById(R.id.refreshAdBtn)
+        // 频道列表下面那颗「刷新去广告」：只是把当前这一路重新起播一次，
+        // 不改起播点、不动播放器配置。
+        refreshAdBtn.setOnClickListener { refreshAd() }
+        refreshAdBtn.setOnKeyListener { _, keyCode, event ->
+            // ↑ 回到频道列表，按当前频道定位；不接管其它键，← 还能回分组栏
+            if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                channelList.requestFocus()
+                val pos = channelAdapter.positionOf(currentChannel?.name ?: "")
+                focusChannelAt(if (pos >= 0) pos else 0)
+                true
+            } else false
+        }
         radioOverlay = findViewById(R.id.radioOverlay)
         radioName = findViewById(R.id.radioName)
         radioBackdrop = findViewById(R.id.radioBackdrop)
@@ -650,7 +673,8 @@ class MainActivity : Activity() {
             onLongClick = { channel ->
                 // 触摸长按本身就是明确意图（只可能发生在频道项上），不必再判断焦点在哪一栏
                 if (!justLaunched()) toggleFavorite(channel, force = true)
-            }
+            },
+            selectedLineOf = { channel -> selectedLineIndex(channel) }
         )
         // 第二列（地区）：点一下＝进这一省的频道，第三列同时留在原地。
         // 地区项是伪 Channel，长按收藏没有意义，所以 onLongClick 留空。
@@ -798,16 +822,6 @@ class MainActivity : Activity() {
     private fun refreshHintForCurrentGroup() {
         if (!::laneHint.isInitialized) return
         val g = groups.getOrNull(groupIndex)?.name
-        if (g == ChannelGroups.LOCAL) {
-            // 两列并排时，提示要说明「右边那列已经跟着变了」，用户才知道不用再按 OK
-            laneHint.text = when {
-                isPhone -> if (localProvince == null) "点地区看右边频道　点频道播放"
-                else "点频道播放　返回键回到地区"
-                localProvince == null -> "↑↓ 选地区（右边自动跟着换）　OK 进频道　← 返回分组"
-                else -> "↑↓ 选频道　OK 播放　← 返回地区"
-            }
-            return
-        }
         laneHint.text = UiMode.hintText(
             phone = isPhone,
             isPodcast = g == ChannelGroups.PODCAST,
@@ -833,19 +847,36 @@ class MainActivity : Activity() {
      *
      * - 点列表下方的压暗层（画面区）→ 收起列表进全屏
      * - 全屏点画面 → 唤出频道列表
+     * - 双击画面（列表展开或全屏）→ 唤出手动换源面板
      * - 全屏上下滑 → 下一个/上一个台；左右滑 → 下一个/上一个台
      * 列表项本身的点击由 ChannelAdapter/GroupAdapter 处理，这里不重复。
      */
     private fun setupTouchInteractions() {
-        // 列表展开时，点画面区（scrim）收起列表
-        listScrim.setOnTouchListener { _, event ->
-            if (event.actionMasked == MotionEvent.ACTION_UP) {
+        // 双击画面唤出手动换源：优先当前播放台，其次焦点频道，都拿不到才回设置。
+        // 与菜单键共用同一套取台逻辑，避免两种入口行为不一致。
+        fun doubleTapSource(): Boolean {
+            if (justLaunched()) return true
+            val ch = currentChannel?.takeIf { it.urls.isNotEmpty() }
+                ?: focusedChannel()?.takeIf { it.urls.isNotEmpty() }
+            if (ch != null) openSourcePicker(ch) else openSettings()
+            return true
+        }
+
+        // 列表展开时，点画面区（scrim）收起列表；双击则唤出手动换源
+        val scrimDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent): Boolean = true
+            override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
                 if (!justLaunched()) applyFullscreen(true, persist = true)
+                return true
             }
+            override fun onDoubleTap(e: MotionEvent): Boolean = doubleTapSource()
+        })
+        listScrim.setOnTouchListener { _, event ->
+            scrimDetector.onTouchEvent(event)
             true // 吃掉触摸，避免穿透到播放器
         }
 
-        // 全屏播放区：轻点唤出列表 / 滑动切台
+        // 全屏播放区：轻点唤出列表 / 双击换源 / 滑动切台
         val detector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent): Boolean = true
 
@@ -854,6 +885,8 @@ class MainActivity : Activity() {
                 if (fullscreen) showListOnCurrentChannel()
                 return true
             }
+
+            override fun onDoubleTap(e: MotionEvent): Boolean = doubleTapSource()
 
             override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
                 if (e1 == null || justLaunched()) return false
@@ -1511,8 +1544,198 @@ class MainActivity : Activity() {
         startActivity(Intent(this, SettingsActivity::class.java))
     }
 
-    /** 打开影视模块（独立 Activity，海报墙 + 用户自填片源，与直播播放器互不干扰） */
-    private fun openMovie() {
+    /**
+     * 频道列表弹出、焦点停在频道行时按菜单键：手动挑一条线路。
+     *
+     * 只在「有真实线路」的频道上接管菜单键；分组列、地区列、全屏、分集、书架
+     * 仍然保持原来的「菜单＝进设置」，不抢已有语义。
+     */
+    private fun openSourcePicker(ch: Channel) {
+        if (destroyed || ch.urls.isEmpty()) return
+        sourceDialog?.dismiss()
+        val currentUrl = if (ch.name == currentChannel?.name)
+            ch.urls.getOrNull(urlIndex) else goodUrlFor(ch.name)
+        val checked = ch.urls.indexOf(currentUrl).takeIf { it >= 0 } ?: 0
+
+        // 宽度只按文字量取：标题与最长线路文本里较宽的那个，不再按屏幕百分比占半屏
+        val density = resources.displayMetrics.density
+        val titleText = "${ch.displayName.ifEmpty { ch.name }} · 手动换源"
+        val titlePaint = Paint().apply { textSize = 20f * density }
+        val linePaint = Paint().apply { textSize = resources.getDimension(R.dimen.text_channel) }
+        val widestLine = "线路 ${ch.urls.size}/${ch.urls.size}（当前）"
+        // 线路行左右各 16dp padding
+        val lineMinWidth = (linePaint.measureText(widestLine) + 32f * density).toInt()
+        // 底部「刷新当前线路」+「取消」两个按钮的固定宽度，窄面板不能把它裁掉
+        val buttonsMinWidth = 240f * density
+        val contentWidth = maxOf(
+            titlePaint.measureText(titleText),
+            lineMinWidth.toFloat(),
+            buttonsMinWidth
+        )
+        // 面板左右各 26dp padding，再留 8dp 余量
+        val panelWidth = (contentWidth + 60f * density).toInt()
+            .coerceAtMost(resources.displayMetrics.widthPixels - 16)
+
+        // 和主面板同一块磨砂玻璃、同一套焦点描边；不再用系统默认白框
+        val view = layoutInflater.inflate(R.layout.dialog_source, null, false)
+        view.findViewById<TextView>(R.id.sourceTitle).text = titleText
+        val list = view.findViewById<RecyclerView>(R.id.sourceList)
+        list.layoutManager = LinearLayoutManager(this)
+
+        // 线路行：只显示序号与总数，不暴露具体源地址；当前那条明确标出
+        class LineVH(v: View) : RecyclerView.ViewHolder(v) {
+            val text: TextView = v.findViewById(R.id.sourceLineText)
+        }
+        val adapter = object : RecyclerView.Adapter<LineVH>() {
+            override fun getItemCount() = ch.urls.size
+            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): LineVH =
+                LineVH(layoutInflater.inflate(R.layout.item_source_line, parent, false))
+            override fun onBindViewHolder(holder: LineVH, position: Int) {
+                holder.text.text = "线路 ${position + 1}/${ch.urls.size}" +
+                    if (position == checked) "（当前）" else ""
+                // 各行按最长那条文字取齐，面板宽度才不会忽宽忽窄
+                holder.text.minWidth = lineMinWidth
+                holder.text.isActivated = position == checked
+                holder.itemView.setOnClickListener {
+                    sourceDialog?.dismiss()
+                    sourceDialog = null
+                    applyManualLine(ch, position)
+                }
+                // RecyclerView 到底后不会自己把焦点交给外面的按钮，手动接一下
+                holder.itemView.setOnKeyListener { _, keyCode, event ->
+                    if (event.action == KeyEvent.ACTION_DOWN &&
+                        keyCode == KeyEvent.KEYCODE_DPAD_DOWN && position == ch.urls.size - 1
+                    ) {
+                        view.findViewById<TextView>(R.id.sourceRefresh).requestFocus()
+                        true
+                    } else false
+                }
+            }
+        }
+        list.adapter = adapter
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(view)
+            .setOnDismissListener { sourceDialog = null }
+            .create()
+        sourceDialog = dialog
+        if (runCatching { dialog.show() }.isFailure) {
+            sourceDialog = null
+            return
+        }
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setDimAmount(0.72f)
+            setLayout(panelWidth, WindowManager.LayoutParams.WRAP_CONTENT)
+            // 贴屏幕右侧，不再居中
+            setGravity(Gravity.END or Gravity.CENTER_VERTICAL)
+        }
+        view.findViewById<TextView>(R.id.sourceCancel).setOnClickListener { dialog.dismiss() }
+        val refreshBtn = view.findViewById<TextView>(R.id.sourceRefresh)
+        refreshBtn.setOnClickListener {
+            dialog.dismiss()
+            refreshLine(ch, checked)
+        }
+        // 从刷新按钮按上，回到当前线路那一行；找不到就落到列表最后一行
+        refreshBtn.setOnKeyListener { _, keyCode, event ->
+            if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                val target = list.findViewHolderForAdapterPosition(checked)?.itemView
+                    ?: list.getChildAt(list.childCount - 1)
+                target?.requestFocus()
+                true
+            } else false
+        }
+        list.post { list.getChildAt(checked)?.requestFocus() }
+    }
+
+    /** 手动选中某条线路：记住它、排到队首，并立刻用它起播 */
+    private fun applyManualLine(ch: Channel, index: Int) {
+        val url = ch.urls.getOrNull(index) ?: return
+        // 内存表也要同步，否则切到别的台时 buildLineOrder 仍会读旧的好线
+        rememberGoodLine(ch.name, url)
+        slowLine.remove(ch.name)
+        store.clearSlowLine(ch.name)
+        store.clearDeadLine(url)
+        safeToast("${ch.name} · 已选线路 ${index + 1}/${ch.urls.size}")
+        if (ch.name == currentChannel?.name) {
+            // 正在播的就是这个台：不能走 playChannel 的同台短路，直接换 URL 重连。
+            // 预播槽里可能还装着这个台的旧线路；不撤掉的话 playCurrentUrl 会把它当
+            // 「已备好」热切过去，syncUrlIndexFromPre 又把 urlIndex 改回旧线，
+            // 表现就是选了新线路却仍在走原来那条慢源。按台名作废同名槽，再起播新线。
+            dropPrebufferFor(ch.name)
+            lineOrder = listOf(index) + ch.urls.indices.filter { it != index }
+            orderPos = 0
+            urlIndex = index
+            autoTries = 0
+            // 重绘频道行，让第二行的「线路几」跟着手动选择更新
+            channelAdapter.setPlaying(ch.name)
+            // 手动换源是用户明确指定，跳过极快连按时的 120ms 合并延迟，立刻起播
+            playCurrentUrl(immediate = true)
+            showInfo()
+        } else {
+            // 还没在播：先落好偏好，playChannel 会把它排到第一条。
+            playChannel(ch)
+        }
+    }
+
+    /**
+     * 换到下一条线路，不把当前这条记成慢线。
+     *
+     * 只在「已出声但画面一直不来」的兜底里使用；普通卡顿不再自动换线。
+     */
+    private fun switchToNextLine(ch: Channel): Boolean {
+        if (lineOrder.isEmpty()) buildLineOrder(ch)
+        if (lineOrder.size < 2) return false
+        orderPos = (orderPos + 1) % lineOrder.size
+        urlIndex = lineOrder[orderPos]
+        dropPrebufferFor(ch.name)
+        playCurrentUrl(immediate = true)
+        showInfo()
+        return true
+    }
+
+    /**
+     * 刷新当前线路：台和线路都不换，只丢掉旧连接重新起播。
+     *
+     * 和「手动换源」的区别是不改用户选择，只把这条流重新拉一遍；同样要先作废
+     * 同名预播槽，否则 refresh 会被槽里的旧连接热切回去，等于没刷。
+     */
+    private fun refreshLine(ch: Channel, index: Int) {
+        val url = ch.urls.getOrNull(index) ?: return
+        rememberGoodLine(ch.name, url)
+        slowLine.remove(ch.name)
+        store.clearSlowLine(ch.name)
+        store.clearDeadLine(url)
+        safeToast("正在刷新线路 ${index + 1}/${ch.urls.size}")
+        if (ch.name == currentChannel?.name) {
+            dropPrebufferFor(ch.name)
+            lineOrder = listOf(index) + ch.urls.indices.filter { it != index }
+            orderPos = 0
+            urlIndex = index
+            autoTries = 0
+            channelAdapter.setPlaying(ch.name)
+            playCurrentUrl(immediate = true)
+            showInfo()
+        } else {
+            playChannel(ch)
+        }
+    }
+
+    /**
+     * 频道列表下方的「刷新去广告」。
+     *
+     * 只做一个显式的文字入口：点一下＝把当前这一路重新起播一次。播放器的起播点
+     * 保持库里的默认行为（直播点后退 2~3 个分片），不做任何贴边处理，避免和
+     * 换台、声画对齐这些主路径掺在一起。
+     */
+    private fun refreshAd() {
+        val ch = currentChannel ?: return
+        if (ch.isAudio) return
+        refreshLine(ch, urlIndex)
+    }
+
+    /** 打开影视模块（独立 Activity，海报墙 + 用户自填片源，与直播播放器互不干扰） */    private fun openMovie() {
         // 正式发版关闭影视模块：即使有残留调用也不弹出去
         if (!com.xiaohei.tv.BuildConfig.MOVIE_ENABLED) return
         if (justLaunched()) return
@@ -1780,6 +2003,10 @@ class MainActivity : Activity() {
             ) {
                 // 换画面之后真正出图的时间：这是用户实际感受到的那一段。
                 // 只认当前挂在画面上的播放器，预播槽的首帧不算数。
+                if (p === player) {
+                    // 视频帧到了：「只出声不出画」的兜底可以收工
+                    videoFrameSeen = true
+                }
                 if (p === player && swapAt > 0L) {
                     Log.i("XiaoHeiTV", "firstFrameOnScreen +${SystemClock.uptimeMillis() - swapAt}ms")
                     swapAt = 0L
@@ -1876,64 +2103,11 @@ class MainActivity : Activity() {
             ch.urls.getOrNull(failedIdx)?.let { rememberSlowLine(ch.name, it) }
             playCurrentUrl()
         } else {
-            // 这个台所有线路都失败：别把屏幕停在黑屏上。
-            // 回退到最近一个真正出过图的台继续播，用提示条说明发生了什么。
-            // 这是「随时都得有画面」的最后一道兜底——电视黑屏等于坏了。
-            val back = lastGoodChannel
-            val backUrl = lastGoodUrl
-            if (!fallingBack && back != null && back.name != ch.name && backUrl.isNotEmpty()) {
-                fallingBack = true
-                back.urls.indexOf(backUrl).takeIf { it >= 0 }?.let { urlIndex = it }
-                Log.w("XiaoHeiTV", "channelDead ${ch.name} 全部线路失败 -> 回退到 ${back.name}")
-                pinnedHint = true
-                errorHint.visibility = View.VISIBLE
-                errorHint.text = "「${ch.name}」暂时无法播放，已回到 ${back.name}"
-                handler.postDelayed({
-                    if (!destroyed) {
-                        pinnedHint = false
-                        errorHint.visibility = View.GONE
-                    }
-                }, HINT_PIN_MS)
-                playChannel(back)
-                return
-            }
-            errorHint.visibility = View.VISIBLE
-            errorHint.text = "所有线路均无法播放：${ch.name}"
-            infoMeta.text = "${ch.group} · 线路全部失败"
+            // 这个台所有线路都失败：安静地停在这个台上，不提示、不切台。
+            // 换台是用户的决定；「所有线路均无法播放」这类文案也不再打扰画面。
+            Log.w("XiaoHeiTV", "channelDead ${ch.name} 全部线路失败（保持在本台，不换台不提示）")
             cancelPrebuffer()
-            // 连「上一个能播的台」都没有（刚启动就踩到死台）：往后找一个能播的顶上。
-            // 「打开 app 就是黑屏」是最不能接受的状态，宁可给用户换一个台。
-            if (rescueToPlayable(ch)) return
         }
-    }
-
-    /**
-     * 这个台彻底播不了：按列表顺序往后找一个能播的台接上。
-     *
-     * 只在「没有可回退的上一个好台」时使用（典型场景：冷启动落在死台上）。
-     * 每个台只试一次，连试 3 个都不行就放弃并保留提示，避免无限乱跳。
-     */
-    private fun rescueToPlayable(failed: Channel): Boolean {
-        rescueTried += failed.name
-        if (rescueTried.size > 3) return false
-        val start = allChannels.indexOfFirst { it.name == failed.name }.coerceAtLeast(0)
-        // 从当前台往后找，找不到再绕回列表头
-        val ordered = allChannels.drop(start + 1) + allChannels.take(start + 1)
-        val cand = ordered.firstOrNull {
-            !it.isPodcast && it.urls.isNotEmpty() && it.name !in rescueTried
-        } ?: return false
-        Log.w("XiaoHeiTV", "rescue ${failed.name} 播不了 -> 切到 ${cand.name}")
-        pinnedHint = true
-        errorHint.visibility = View.VISIBLE
-        errorHint.text = "「${failed.name}」暂时无法播放，已切到 ${cand.name}"
-        handler.postDelayed({
-            if (!destroyed) {
-                pinnedHint = false
-                errorHint.visibility = View.GONE
-            }
-        }, HINT_PIN_MS)
-        playChannel(cand)
-        return true
     }
 
     // ---------------------------------------------------------------- 首帧看门狗
@@ -2043,14 +2217,71 @@ class MainActivity : Activity() {
         return false
     }
 
+    // ---------------------------------------------------------------- 视频首帧兜底
+
+    /** 切台后「只出声不出画」的检查器 */
+    private val videoWatchdog = Runnable { checkVideoFrame() }
+
+    /**
+     * 切台后只出声不出画：每 2.5 秒查一次，逐级补救。
+     *
+     * 触发前提是「音频已经在响、状态不是 IDLE」——这时流已经通了，只剩视频没接上；
+     * 起播阶段的慢不归它管，交给首帧看门狗。
+     * ① 请求关键帧：换 surface 后解码器要等 IDR，主动 seek 能立刻要一帧；
+     * ② 重挂画面：个别固件上 surface 切换没生效，重新 setPlayer 一次；
+     * ③ 换下一条线路：视频轨本身坏了（编码不支持 / 只有声音），换线才有用。
+     */
+    private fun armVideoWatchdog() {
+        videoFrameSeen = false
+        videoFixTries = 0
+        handler.removeCallbacks(videoWatchdog)
+        handler.postDelayed(videoWatchdog, VIDEO_FIRST_FRAME_MS)
+    }
+
+    private fun checkVideoFrame() {
+        if (destroyed || !resumed) return
+        val ch = currentChannel ?: return
+        val p = player ?: return
+        if (ch.isAudio || ch.isPodcast) return          // 电台/播客本来就没有画面
+        if (videoFrameSeen) return                      // 已经出图，收工
+        if (activeChannel?.name != ch.name) return      // 正在切台中，别插手
+        // 音频都还没响：流还没通，交给首帧看门狗
+        if (!p.isPlaying || p.playbackState == Player.STATE_IDLE) {
+            handler.postDelayed(videoWatchdog, VIDEO_FIRST_FRAME_MS)
+            return
+        }
+        videoFixTries++
+        when (videoFixTries) {
+            1 -> {
+                Log.w("XiaoHeiTV", "videoStall ${ch.name} 只出声无画面 -> 请求关键帧")
+                runCatching { p.seekToDefaultPosition() }
+                handler.postDelayed(videoWatchdog, VIDEO_FIRST_FRAME_MS)
+            }
+            2 -> {
+                Log.w("XiaoHeiTV", "videoStall ${ch.name} 仍无画面 -> 重挂画面")
+                runCatching {
+                    playerView.player = null
+                    playerView.player = p
+                    p.playWhenReady = true
+                }
+                handler.postDelayed(videoWatchdog, VIDEO_FIRST_FRAME_MS)
+            }
+            3 -> {
+                Log.w("XiaoHeiTV", "videoStall ${ch.name} 仍无画面 -> 换下一条线路")
+                if (!switchToNextLine(ch)) {
+                    Log.w("XiaoHeiTV", "videoStall ${ch.name} 没有备用线路，停手")
+                }
+            }
+        }
+    }
+
     private fun onActiveState(playbackState: Int) {
         if (destroyed) return
         if (playbackState == Player.STATE_READY || playbackState == Player.STATE_BUFFERING) {
-            // 「已回到 X」这类回退说明要留几秒给用户看见，不能被出图立刻清掉
-            if (!pinnedHint) errorHint.visibility = View.GONE
+            errorHint.visibility = View.GONE
         }
         if (playbackState == Player.STATE_BUFFERING) {
-            // 只有「已经正常出过图之后又断粮」才算真卡顿；起播/切台那一次不算
+            // 只记一条日志：真正的计时在常驻采样器里，进缓冲不需要额外上弦
             val ch = currentChannel
             if (ch != null && settledChannel == ch.name && stutterStart == 0L) {
                 stutterStart = SystemClock.uptimeMillis()
@@ -2071,11 +2302,6 @@ class MainActivity : Activity() {
             settledChannel = ch.name
             // 出图了：首帧看门狗可以撤了
             disarmFirstFrameWatchdog()
-            // 记住「这个台这条线真的能出图」：全线路失败时靠它回退，不让屏幕黑着
-            lastGoodChannel = ch
-            ch.urls.getOrNull(urlIndex)?.let { lastGoodUrl = it }
-            fallingBack = false
-            rescueTried.clear()
             // 换线只由报错驱动：缓冲卡顿不再计次、不再触发静默换线或备用线救援
             autoTries = 0
             // 播客续播：等播放器真 READY 再跳，太早 seek 会被 prepare 覆盖掉
@@ -2237,12 +2463,22 @@ class MainActivity : Activity() {
             swapAt = SystemClock.uptimeMillis()
             old.volume = 0f
             setAudioEnabled(old, false)
+            // 先把旧播放器从画面上摘下来：stop() 是异步的，旧解码器还没真正释放时
+            // 新播放器就绑上同一个 Surface，部分固件会出现「新台只有声音、画面停在旧台
+            // 最后一帧」——这正是「切台后画面不动」的典型现场。
+            runCatching { old.clearVideoSurface() }
             // 顺序很关键：先把旧解码器连同它占着的 Surface 一起还回去，再把新播放器接到画面。
             // 原来是先 playerView.player = np 再 stop 旧播放器——在 Android 8 厂商固件上，
             // 这一瞬间两个 MediaCodec 同时绑同一个 Surface，会抛 CodecException / native crash。
             // 这正是 TCL 75T6 这类老电视「换台闪退」最典型的现场。
             old.stop()
             runCatching { old.clearMediaItems() }
+            // 预播槽是关掉音轨跑的：画面已经往前走了，换上来才把音频打开。
+            // 部分 HLS 源的音视频分片边界并不一致，音轨会从所在分片的起点开始，
+            // 而画面已经在前方，结果就是声画差几秒（CCTV-1 这类 1080p 源最容易碰到）。
+            // 记下当前位置，换完画面后 seek 一次：seek 会同时 flush 音视频渲染器，
+            // 两条轨从同一个锚点重新起播，声画就对齐了。
+            val resyncAt = if (np.playbackState == Player.STATE_READY) np.currentPosition else -1L
             setAudioEnabled(np, true)
             np.volume = 1f
             playerView.player = np
@@ -2254,6 +2490,10 @@ class MainActivity : Activity() {
             playStartedAt = 0L
             handler.removeCallbacks(prebufferTimeout)
             disarmFirstFrameWatchdog()
+            // 预播槽是「没画面」缓冲的：换上来之后视频帧可能要等关键帧，兜底盯一下
+            armVideoWatchdog()
+            // 先上弦再 seek：seek 后的第一帧会重新置 videoFrameSeen，避免兜底误判
+            if (resyncAt >= 0L) runCatching { np.seekTo(resyncAt) }
         }.onFailure {
             Log.w("XiaoHeiTV", "swap 失败，回退直接起播 ${it.javaClass.simpleName}")
             swapAt = 0L
@@ -2328,6 +2568,16 @@ class MainActivity : Activity() {
         slot.tries = 0
         // 停一个已经 release 的播放器会抛 IllegalStateException，不能让它冒到切台主线程
         runCatching { slot.player.stop() }
+    }
+
+    /** 手动换源后作废该台的所有预播槽，避免旧线路被热切回来 */
+    private fun dropPrebufferFor(name: String) {
+        preSlots.forEach { slot ->
+            if (slot.channel?.name == name) {
+                pendingPrebufferStarts.remove(slot.index)?.let { handler.removeCallbacks(it) }
+                stopSlot(slot)
+            }
+        }
     }
 
     private fun cancelPrebuffer() {
@@ -2540,8 +2790,8 @@ class MainActivity : Activity() {
         store.lastChannelName = channel.name
         channelAdapter.setPlaying(channel.name)
         pendingChannelPos = -1
-        // 回退提示正在占着提示条时别清掉（用户需要看到「为什么台换了」）
-        if (!pinnedHint) errorHint.visibility = View.GONE
+        // 换台是用户主动的：顺手清掉上一台残留的错误提示
+        errorHint.visibility = View.GONE
         val pos = channelAdapter.positionOf(channel.name)
         if (pos >= 0) channelList.smoothScrollToPosition(pos)
         showInfo()
@@ -2629,7 +2879,7 @@ class MainActivity : Activity() {
         return AdaptiveLoadControl(inner)
     }
 
-    private fun playCurrentUrl() {
+    private fun playCurrentUrl(immediate: Boolean = false) {
         val ch = currentChannel ?: return
         if (urlIndex < 0 || urlIndex >= ch.urls.size) return
         val url = ch.urls[urlIndex]
@@ -2692,7 +2942,7 @@ class MainActivity : Activity() {
         // 预播槽继续留在后台跑：它一旦就绪，onPreState 会在用户还没按下一键时把画面热切过去，
         // 所以慢源台也能在 1~2 秒后自动「补」成秒切。
         // 刚启动 / 上一个台彻底失败时也走这条路：主播放器直接起播，槽照旧留在后台。
-        playDirect(ch, url, keepPrebuffer = true)
+        playDirect(ch, url, keepPrebuffer = true, immediate = immediate)
     }
 
     /**
@@ -2702,20 +2952,31 @@ class MainActivity : Activity() {
      * 一旦 READY，onPreState 会立刻把画面热切过去（用户等 1~2 秒后自动「补」成秒切）。
      * 若这里把槽全停掉，下一次切台必然又没命中，形成「一 miss 到底」的连锁。
      */
-    private fun playDirect(ch: Channel, url: String, keepPrebuffer: Boolean = false) {
+    private fun playDirect(
+        ch: Channel,
+        url: String,
+        keepPrebuffer: Boolean = false,
+        /** 手动换源等明确操作跳过连按合并延迟，避免白等一个 coalesce 窗口 */
+        immediate: Boolean = false
+    ) {
         if (destroyed) return
         // 极快连按（间隔 <120ms）时把「需要冷启动」的请求合并成最后一次：
         // 实测 1 秒内连按 40 次会建 40 条流，老盒子的解码器实例和内存直接被打满。
         // 预播命中的热切换不经过这里；正常速度的切台（间隔 >120ms）也完全不受影响。
         val now = SystemClock.uptimeMillis()
         val wait = coalesceMs() - (now - lastDirectAt)
-        if (lastDirectAt > 0L && wait > 0L) {
+        if (!immediate && lastDirectAt > 0L && wait > 0L) {
             pendingDirect?.let { handler.removeCallbacks(it) }
             val task = Runnable { playDirectNow(ch, url, keepPrebuffer) }
             pendingDirect = task
             handler.postDelayed(task, wait)
             if (zapStartedAt > 0L) showZapPending(ch)
             return
+        }
+        if (immediate) {
+            // 之前排队的合并任务若还挂着，稍后会用旧线路覆盖这次手动选择
+            pendingDirect?.let { handler.removeCallbacks(it) }
+            pendingDirect = null
         }
         playDirectNow(ch, url, keepPrebuffer)
     }
@@ -2742,6 +3003,8 @@ class MainActivity : Activity() {
             p.prepare()
             // 起播即上弦：正常 2~3s 出图会 disarm；「连上不给数据」的死线靠它兜底
             armFirstFrameWatchdog(ch)
+            // 另一条兜底线：音频在走但视频帧一直不来（等关键帧/视频轨坏）时把画面拉回来
+            armVideoWatchdog()
         }.onFailure {
             Log.w("XiaoHeiTV", "direct 起播失败 ${it.javaClass.simpleName}:${it.message}")
             CrashGuard.notePhase("directError")
@@ -2842,6 +3105,8 @@ class MainActivity : Activity() {
     private fun applyRadioUi(ch: Channel) {
         val audio = ch.isAudio
         radioOverlay.visibility = if (audio) View.VISIBLE else View.GONE
+        // 电台没有贴片广告，也没有「直播边缘」这回事：这一格只对视频台有意义
+        refreshAdBtn.visibility = if (audio) View.GONE else View.VISIBLE
         if (audio) {
             val ep = currentEpisode
             val podcast = ch.isPodcast && ep != null
@@ -3567,6 +3832,9 @@ class MainActivity : Activity() {
             RemoteKeys.BACK else rawCode
         val isOk = isOkKey(code)
 
+        // 手动换源对话框自己处理方向 / OK / 返回，别被下面的全局按键逻辑抢走
+        if (sourceDialog?.isShowing == true) return super.dispatchKeyEvent(event)
+
         // 启动后 1 秒内吞掉方向键与 OK，避免系统残留事件误触
         if (justLaunched() && (isOk || code == KeyEvent.KEYCODE_DPAD_UP ||
                 code == KeyEvent.KEYCODE_DPAD_DOWN || code == KeyEvent.KEYCODE_DPAD_LEFT ||
@@ -3575,10 +3843,15 @@ class MainActivity : Activity() {
             return true
         }
 
-        // ---- 「菜单 / 设置」键：任何界面（列表、全屏、分集、书架）都直接进设置 ----
-        // 放在最前面，因为它不受焦点和面板层级影响：想改设置时不用先退出正在看的东西。
+        // ---- 「菜单 / 设置」键：统一作为手动换源 ----
+        // 任何页面（频道列表、全屏、分组列、地区列、分集、书架）按菜单键都弹换源：
+        // 优先取焦点所在频道，拿不到就用正在播的台；确实没有线路时才回退到设置。
         if (isSettingsKey(code)) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) openSettings()
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                val ch = focusedChannel()?.takeIf { it.urls.isNotEmpty() }
+                    ?: currentChannel?.takeIf { it.urls.isNotEmpty() }
+                if (ch != null) openSourcePicker(ch) else openSettings()
+            }
             return true
         }
 
@@ -4047,6 +4320,14 @@ class MainActivity : Activity() {
         const val BUFFER_AFTER_REBUFFER_MS = 2_500
 
         /**
+         * 2.5s：音频已经在走、画面还没出视频帧，就判「只出声不出画」并开始补救。
+         *
+         * 正常换台音频一响，视频帧 0.3~1s 内就到；留 2.5s 是给关键帧间隔的余量，
+         * 再久基本可以确定是等 IDR 或视频轨本身有问题。
+         */
+        const val VIDEO_FIRST_FRAME_MS = 2_500L
+
+        /**
          * 首帧看门狗：prepare 之后这么久还没出图，就判这条线坏了。
          *
          * 免费源里有一类「TCP 能连上、握手成功、但一个分片都不给」的死线：不抛错、
@@ -4074,9 +4355,6 @@ class MainActivity : Activity() {
          * 用 HLS 的 6s 预算会把好线误判成死线；15s 只对 rtmp:// 生效，不影响其它源。
          */
         const val RTMP_FIRST_FRAME_TIMEOUT_MS = 15_000L
-
-        /** 4s：回退提示（「已回到 X」）在画面上停留的时间，够看清又不碍事 */
-        const val HINT_PIN_MS = 4_000L
 
         /**
          * 3s：从设置页/后台回来，离开超过这个时长就当作「直播已经落后」，

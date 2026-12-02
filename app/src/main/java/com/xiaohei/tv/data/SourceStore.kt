@@ -105,6 +105,9 @@ class SourceStore(context: Context) {
     fun markDeadLine(url: String) =
         prefs.edit().putLong("deadLine:$url", System.currentTimeMillis()).apply()
 
+    /** 用户手动选了这条线：清掉死线标记，立刻恢复可试 */
+    fun clearDeadLine(url: String) = prefs.edit().remove("deadLine:$url").apply()
+
     private companion object {
         const val DEAD_LINE_TTL_MS = 12 * 60 * 60 * 1000L
     }

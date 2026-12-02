@@ -3,6 +3,7 @@ package com.xiaohei.tv.ui
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -12,6 +13,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import com.xiaohei.tv.DisplayCompat
 import com.xiaohei.tv.LicenseGate
@@ -62,93 +64,172 @@ class LicenseActivity : Activity() {
         refreshCells()
     }
 
+    /**
+     * 屏幕方向 / 尺寸变化时重绘。Manifest 已声明 configChanges 含 orientation|screenSize，
+     * 系统不会重建 Activity，这里必须自己换布局，否则横竖屏切换后仍是旧排布、会被裁。
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (leaving || LicenseGate.isGranted(this)) return
+        setContentView(buildUi())
+        refreshFocus()
+        refreshCells()
+    }
+
     // ---------------------------------------------------------------- 界面
 
+    /**
+     * 按可用高度选布局：
+     * - 横屏手机可用高度通常只有 320~411dp，纵向排布（原约 586dp）必然被裁，
+     *   改为左右两栏：左侧标题/格子，右侧 3×4 键盘，高度压到 ~300dp 以内。
+     * - 竖屏手机与电视走原纵向排布。
+     * 两种都套 ScrollView 兜底，任何极端尺寸都能滚到、不会永久遮挡。
+     */
     private fun buildUi(): View {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setBackgroundColor(COLOR_BG)
-            setPadding(dp(48), dp(36), dp(48), dp(36))
-        }
+        val dm = resources.displayMetrics
+        val heightDp = dm.heightPixels / dm.density
+        val widthDp = dm.widthPixels / dm.density
+        // 横屏且矮：走紧凑两栏；阈值留余量，覆盖 720p/1080p 横屏手机
+        val compact = heightDp < 540f && widthDp > heightDp
 
-        root.addView(text("小黑TV", 30f, COLOR_TITLE, true).apply {
-            gravity = Gravity.CENTER
-        })
-        root.addView(text("首次使用请输入授权码", 16f, COLOR_DIM, false).apply {
+        // 重建时清空旧引用，避免旋转后 refresh 指向已移除的 View
+        cells.clear()
+        keys.clear()
+
+        val content = if (compact) buildLandscape() else buildPortrait()
+
+        return ScrollView(this).apply {
+            setBackgroundColor(COLOR_BG)
+            isFillViewport = true
+            addView(content, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+        }
+    }
+
+    /** 竖屏 / 电视：原纵向排布 */
+    private fun buildPortrait(): View = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+        setPadding(dp(48), dp(36), dp(48), dp(36))
+
+        addView(text("小黑TV", 30f, COLOR_TITLE, true).apply { gravity = Gravity.CENTER })
+        addView(text("首次使用请输入授权码", 16f, COLOR_DIM, false).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(10), 0, dp(28))
         })
-
-        // 四位格子：只做显示，不参与焦点
-        val cellRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-        for (i in 0 until LicenseGate.LENGTH) {
-            val cell = TextView(this).apply {
-                gravity = Gravity.CENTER
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f)
-                setTextColor(COLOR_TITLE)
-                typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-                isFocusable = false
-                background = cellBg(false)
-            }
-            cells.add(cell)
-            cellRow.addView(cell, LinearLayout.LayoutParams(dp(56), dp(68)).apply {
-                if (i > 0) leftMargin = dp(14)
-            })
-        }
-        root.addView(cellRow)
-
+        addView(buildCells(56, 68, 14, 30f))
         errorView = text("", 14f, COLOR_ERR, false).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(14), 0, dp(20))
-            // 固定占位，避免出现/消失时整块键盘上下跳动
             minHeight = dp(22)
         }
-        root.addView(errorView)
-
-        // 3 列 × 4 行数字键盘，顺序：1~9、清除、0、退格
-        val labels = arrayOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "清除", "0", "退格")
-        var board: LinearLayout? = null
-        for (i in labels.indices) {
-            if (i % 3 == 0) {
-                board = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER
-                }
-                root.addView(board, LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(6) })
-            }
-            val idx = i
-            val label = labels[i]
-            val key = TextView(this).apply {
-                gravity = Gravity.CENTER
-                text = label
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (label.length > 1) 15f else 22f)
-                setTextColor(COLOR_TITLE)
-                isFocusable = false
-                background = keyBg(false)
-                setOnClickListener { press(idx) }
-            }
-            keys.add(key)
-            board!!.addView(key, LinearLayout.LayoutParams(dp(84), dp(56)).apply {
-                if (i % 3 > 0) leftMargin = dp(10)
-            })
-        }
-
-        root.addView(text("方向键选择 · OK 确认 · 也可直接用遥控器数字键", 13f, COLOR_DIM, false).apply {
+        addView(errorView)
+        addView(buildKeypad(84, 56, 6, 10, 22f, 15f))
+        addView(text("方向键选择 · OK 确认 · 也可直接用遥控器数字键", 13f, COLOR_DIM, false).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(24), 0, 0)
         })
-
-        // 屏幕再矮也不裁掉键盘：外层套一个可滚动容器没有意义（这里高度固定十几行），
-        // 直接用 wrap_content 居中即可，padding 已在根节点上留了余量。
-        return root
     }
+
+    /** 横屏手机：左信息 / 右键盘两栏，整体高度压到可用范围内 */
+    private fun buildLandscape(): View = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER
+        setPadding(dp(20), dp(10), dp(20), dp(10))
+
+        // 左栏：标题 + 副标题 + 四位格子 + 错误提示
+        val info = LinearLayout(this@LicenseActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+        info.addView(text("小黑TV", 22f, COLOR_TITLE, true).apply { gravity = Gravity.CENTER })
+        info.addView(text("首次使用请输入授权码", 13f, COLOR_DIM, false).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(6), 0, dp(18))
+        })
+        info.addView(buildCells(42, 52, 8, 24f))
+        errorView = text("", 12f, COLOR_ERR, false).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(10), 0, dp(6))
+            minHeight = dp(20)
+        }
+        info.addView(errorView)
+        addView(info, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { gravity = Gravity.CENTER_VERTICAL })
+
+        // 右栏：紧凑键盘，每键 62×42dp，4 行合计约 180dp
+        addView(buildKeypad(62, 42, 3, 6, 20f, 13f), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            leftMargin = dp(24)
+        })
+    }
+
+    /** 四位密码格子（只显示，不参与焦点） */
+    private fun buildCells(w: Int, h: Int, gap: Int, textSp: Float): View =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            for (i in 0 until LicenseGate.LENGTH) {
+                val cell = TextView(this@LicenseActivity).apply {
+                    gravity = Gravity.CENTER
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp)
+                    setTextColor(COLOR_TITLE)
+                    typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+                    isFocusable = false
+                    background = cellBg(false)
+                }
+                cells.add(cell)
+                addView(cell, LinearLayout.LayoutParams(dp(w), dp(h)).apply {
+                    if (i > 0) leftMargin = dp(gap)
+                })
+            }
+        }
+
+    /** 3 列 × 4 行数字键盘：1~9、清除、0、退格 */
+    private fun buildKeypad(
+        w: Int, h: Int, rowGap: Int, colGap: Int, bigSp: Float, smallSp: Float
+    ): View =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            val labels = arrayOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "清除", "0", "退格")
+            var board: LinearLayout? = null
+            for (i in labels.indices) {
+                if (i % 3 == 0) {
+                    board = LinearLayout(this@LicenseActivity).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER
+                    }
+                    addView(board, LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = dp(rowGap) })
+                }
+                val idx = i
+                val label = labels[i]
+                val key = TextView(this@LicenseActivity).apply {
+                    gravity = Gravity.CENTER
+                    text = label
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP,
+                        if (label.length > 1) smallSp else bigSp)
+                    setTextColor(COLOR_TITLE)
+                    isFocusable = false
+                    background = keyBg(false)
+                    setOnClickListener { press(idx) }
+                }
+                keys.add(key)
+                board!!.addView(key, LinearLayout.LayoutParams(dp(w), dp(h)).apply {
+                    if (i % 3 > 0) leftMargin = dp(colGap)
+                })
+            }
+        }
 
     private fun text(s: String, size: Float, color: Int, bold: Boolean): TextView =
         TextView(this).apply {

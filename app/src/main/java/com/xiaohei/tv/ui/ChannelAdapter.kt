@@ -27,7 +27,9 @@ class ChannelAdapter(
      * 列表项获得焦点时回调。手机触摸第一次点击只会让项聚焦（focusableInTouchMode），
      * 不触发 onClick——地区列靠这个回调在「焦点落到地区上」的那一刻就切换第三列。
      */
-    private val onFocus: (Channel) -> Unit = {}
+    private val onFocus: (Channel) -> Unit = {},
+    /** 该频道当前选中的线路下标（0 起）。用于第二行标出「线路几」。 */
+    private val selectedLineOf: (Channel) -> Int = { 0 }
 ) : RecyclerView.Adapter<ChannelAdapter.ChannelVH>() {
 
     private val items = mutableListOf<Channel>()
@@ -136,14 +138,17 @@ class ChannelAdapter(
             name.text = c.displayName.ifEmpty { c.name }
             // 第二行只放「有用的信息」：优先节目名，其次线路数；都没有就整行隐藏，别留空占位
             val epgTitle = epg[EpgRepository.normalize(c.name)]?.current?.title
+            // 多线路频道始终把「线路几」带在第二行上，节目名只拼在前面，不把线路号顶掉
+            val lineTag = if (c.urls.size > 1)
+                " · 线路 ${selectedLineOf(c).coerceIn(0, c.urls.size - 1) + 1}" else ""
             val metaText = when {
                 // 播客节目行：第二行放作者，比「几条线路」有用得多
                 c.isPodcast -> c.subtitle.ifEmpty { "播客" }
                 // 导航/入口项（如地方频道的省份）：无线路但有副标题，显示「N 个频道」
                 c.urls.isEmpty() && c.subtitle.isNotEmpty() -> c.subtitle
-                !epgTitle.isNullOrEmpty() -> epgTitle
-                c.isAudio -> "网络电台"
-                c.urls.size > 1 -> "${c.urls.size} 条线路"
+                !epgTitle.isNullOrEmpty() -> epgTitle + lineTag
+                c.isAudio -> "网络电台$lineTag"
+                c.urls.size > 1 -> "${c.urls.size} 条线路$lineTag"
                 else -> ""
             }
             meta.text = metaText

@@ -72,11 +72,10 @@ object UiMode {
         else TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, c.resources.displayMetrics).toInt()
     }
 
-    /** 底部提示栏文案：手机强调触摸，电视强调遥控器 */
-    fun hintText(phone: Boolean, isPodcast: Boolean, isAudiobook: Boolean): String = when {
-        isPodcast -> if (phone) "点节目打开分集　·　横竖屏可切换" else "OK 打开书架　→ 浏览列表　← 返回"
-        isAudiobook -> if (phone) "点封面打开书架　·　横竖屏可切换" else "OK 打开书架　→ 浏览列表　← 返回"
-        phone -> "点分组切换　点频道播放　·　画面点击收起列表"
-        else -> "↑↓ 选择　OK 播放　← 返回\n长按 OK 收藏　菜单 设置"
-    }
+    /**
+     * 底部提示栏文案（两行）：检查更新入口一行，收藏与换源两条操作合并一行。
+     * 设备与分组不再区分，避免长篇操作说明遮挡列表。
+     */
+    fun hintText(phone: Boolean, isPodcast: Boolean, isAudiobook: Boolean): String =
+        "点击左上角logo检查更新\n长按 OK 收藏 · 菜单切换线路"
 }

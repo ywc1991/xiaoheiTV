@@ -439,3 +439,6 @@ Love Nature 4K=l186.png
 奥特曼=l1086.png
 中华小当家=l1087.png
 猫和老鼠=l1088.png
+AsiaFM亚洲音乐台=l1089.png
+CEC国际健康=l1093.png
+CEC汉语文化=l1094.png
