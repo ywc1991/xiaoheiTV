@@ -22,6 +22,7 @@
         tools:src="@android:drawable/picture_frame" />
 
     <LinearLayout
+        android:id="@+id/channelText"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"

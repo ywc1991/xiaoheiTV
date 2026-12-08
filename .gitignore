@@ -3,6 +3,9 @@
 *.aar
 *.ap_
 *.aab
+# 例外：FFmpeg 音频软解扩展是构建必需依赖（Google 不发布该 AAR），
+# 必须随仓库同步，否则 clone 后编译失败。
+!app/libs/media3-decoder-ffmpeg.aar
 
 # Files for the ART/Dalvik VM
 *.dex

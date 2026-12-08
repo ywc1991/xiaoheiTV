@@ -112,6 +112,7 @@ class ChannelAdapter(
 
     inner class ChannelVH(view: View) : RecyclerView.ViewHolder(view) {
         private val logo: ImageView = view.findViewById(R.id.channelLogo)
+        private val textBlock: View = view.findViewById(R.id.channelText)
         private val name: TextView = view.findViewById(R.id.channelName)
         private val meta: TextView = view.findViewById(R.id.channelMeta)
         private val badge: TextView = view.findViewById(R.id.playingBadge)
@@ -163,6 +164,17 @@ class ChannelAdapter(
             // 优先使用打包的高清台标，未命中则回退 M3U 里的网络台标
             // 「电影轮播」「地方台」两组不显示台标（见 hideLogo 注释）
             val src = if (hideLogo) "" else LogoAssets.logoPath(logo.context, c.name) ?: c.logo
+            // 隐藏台标时把文字区的起始间距一起收掉（台标位空出来了），
+            // 让频道名顶到卡片左缘，长名字能多显示一两个字符；显示台标时恢复 12dp。
+            val textLp = textBlock.layoutParams as? android.view.ViewGroup.MarginLayoutParams
+            if (textLp != null) {
+                val gap = if (hideLogo) 0
+                else (12f * logo.resources.displayMetrics.density).toInt()
+                if (textLp.marginStart != gap) {
+                    textLp.marginStart = gap
+                    textBlock.layoutParams = textLp
+                }
+            }
             if (src.isNotEmpty()) {
                 logo.visibility = View.VISIBLE
                 val req = Glide.with(logo).load(src)

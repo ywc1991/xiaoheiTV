@@ -620,7 +620,7 @@
             android:textSize="11sp" />
     </LinearLayout>
 
-    <!-- 手机专用按钮条：投屏 + 横竖屏切换。电视端整条 gone，代码里仅手机设备才显示。
+    <!-- 手机专用按钮条：横竖屏切换。电视端整条 gone，代码里仅手机设备才显示。
          放右上角、半透明，不挡画面主体。 -->
     <LinearLayout
         android:id="@+id/phoneButtonBar"
@@ -631,25 +631,6 @@
         android:layout_marginEnd="14dp"
         android:orientation="horizontal"
         android:visibility="gone">
-
-        <!-- 投屏：扫描局域网 DLNA 电视，把当前频道推到电视播放 -->
-        <TextView
-            android:id="@+id/castBtn"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/card_overlay"
-            android:clickable="true"
-            android:contentDescription="投屏到电视"
-            android:focusable="false"
-            android:gravity="center"
-            android:minHeight="40dp"
-            android:minWidth="52dp"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:text="投屏"
-            android:textColor="@color/text_primary"
-            android:textSize="13sp" />
 
         <TextView
             android:id="@+id/orientationBtn"

@@ -880,8 +880,12 @@ class MovieActivity : Activity() {
                 this,
                 androidx.media3.exoplayer.DefaultRenderersFactory(this)
                     .setEnableDecoderFallback(true)
+                    // 音频软解兜底，与 MainActivity.newPlayer 一致（需 Android 5.0+）
                     .setExtensionRendererMode(
-                        androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF
+                        if (android.os.Build.VERSION.SDK_INT >= 21)
+                            androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
+                        else
+                            androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF
                     )
                     .apply { if (forceSyncCodec) forceDisableMediaCodecAsynchronousQueueing() }
             )

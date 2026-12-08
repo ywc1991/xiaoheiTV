@@ -1,15 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- 手机投屏：SSDP 组播发现 + 设备描述/SOAP 均走局域网 -->
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- 应用内升级：拉起系统安装器 -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <!-- FFmpeg 音频软解扩展声明 minSdk 21，本 App 主流 flavor 要兼容到 19。
+         覆盖该声明：4.x 老设备上不加载该 so、也不启用扩展渲染器（见 newPlayer），
+         仅为让低版本系统能正常安装解析，行为与引入扩展前完全一致。 -->
+    <uses-sdk tools:overrideLibrary="androidx.media3.decoder.ffmpeg" />
 
     <!-- 包可见性声明（Android 11 / API 30 起生效，鸿蒙 3.x≈11、4.x≈12 同样受此约束）。
          不加这段时 queryIntentActivities 查不到系统安装器，于是「把那批安装器

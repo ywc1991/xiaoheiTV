@@ -156,10 +156,6 @@ class MainActivity : Activity() {
     /** 手机专用横竖屏切换按钮；电视上永远是 gone，不参与任何逻辑。 */
     private lateinit var orientationBtn: TextView
 
-    /** 手机专用投屏弹窗（DLNA 设备列表）；电视上不会创建。 */
-    private var castDialog: AlertDialog? = null
-    private val castHandler = Handler(Looper.getMainLooper())
-
     private var player: ExoPlayer? = null
     private var allChannels: List<Channel> = emptyList()
     private var groups: List<GroupBucket> = emptyList()
@@ -734,7 +730,6 @@ class MainActivity : Activity() {
         if (isPhone) {
             setupTouchInteractions()
             setupOrientationButton()
-            setupCastButton()
         }
         loadChannels()
     }
@@ -774,7 +769,10 @@ class MainActivity : Activity() {
         // 这里钉死成「窄面板 + weight 36」那一档，也就是上一版电视单列的左栏宽度。
         val panelW = UiMode.panelWidthPx(this, wide = false)
         val dividerPx = (1f * resources.displayMetrics.density).toInt().coerceAtLeast(1)
-        val w = ((panelW - dividerPx) * GROUP_COLUMN_WEIGHT / 100f).toInt().coerceAtLeast(1)
+        // 手机竖屏左栏放宽一档，让「港澳台」等三字分组名完整显示；电视/横屏维持 36%
+        val weight = if (isPhone && UiMode.isPortrait(this))
+            PHONE_PORTRAIT_GROUP_COLUMN_WEIGHT else GROUP_COLUMN_WEIGHT
+        val w = ((panelW - dividerPx) * weight / 100f).toInt().coerceAtLeast(1)
         // 关键：必须同时清掉 weight。LinearLayout 对「固定 width 且 weight>0」的子 View
         // 会在剩余空间里再按 weight 分一次——面板放宽到 44% 时左栏因此再次变宽，
         // 这就是「点地方台第一排变宽」的根因。
@@ -827,6 +825,9 @@ class MainActivity : Activity() {
         // 面板/列表的宽度变了，通知适配器重绘以套用新的行高
         if (::channelAdapter.isInitialized) channelAdapter.notifyDataSetChanged()
         if (::provinceAdapter.isInitialized) provinceAdapter.notifyDataSetChanged()
+        // 横竖屏切换会改变「手机竖屏隐藏台标」的判定，重渲染右栏让台标显隐立即跟上：
+        // 竖屏收起台标腾出频道名空间，转回横屏恢复台标（其余分组的既有规则不变）。
+        if (isPhone && ::channelAdapter.isInitialized && groups.isNotEmpty()) renderRightPane()
         // 方向按钮文案跟着当前方向刷新（仅手机初始化过，电视上是未初始化直接返回）
         if (isPhone) refreshOrientationLabel()
         Log.i("XiaoHeiTV", "orientation changed -> portrait=${UiMode.isPortrait(this)} phone=$isPhone")
@@ -916,6 +917,8 @@ class MainActivity : Activity() {
      * 旋转只走 onConfigurationChanged，播放器不重建、当前频道不中断。
      */
     private fun setupOrientationButton() {
+        // 按钮条本身默认 gone，这里随横竖屏按钮一起显示（投屏按钮已移除）
+        findViewById<View>(R.id.phoneButtonBar)?.visibility = View.VISIBLE
         orientationBtn = findViewById(R.id.orientationBtn)
         orientationBtn.visibility = View.VISIBLE
         refreshOrientationLabel()
@@ -937,121 +940,6 @@ class MainActivity : Activity() {
         val targetLandscape = toLandscape ?: !UiMode.isPortrait(this)
         // 文案 = 点它会切到的方向：目标横屏→写「竖屏」，目标竖屏→写「横屏」
         orientationBtn.text = if (targetLandscape) "竖屏" else "横屏"
-    }
-
-    // ---------------------------------------------------------------- 手机投屏（DLNA）
-
-    /** 手机端投屏按钮：电视端整个按钮条 gone，这里只会被 isPhone 调用一次。 */
-    private fun setupCastButton() {
-        val bar = findViewById<View>(R.id.phoneButtonBar) ?: return
-        bar.visibility = View.VISIBLE
-        findViewById<View>(R.id.castBtn).setOnClickListener {
-            if (justLaunched()) return@setOnClickListener
-            openCastPicker()
-        }
-    }
-
-    /**
-     * 打开投屏弹窗：后台扫描 DLNA 设备 → 主线程更新列表 → 点某台把当前频道推过去。
-     * 网络扫描全部在 Thread 里跑（4.4 StrictMode 禁止主线程网络），结果回主线程。
-     */
-    private fun openCastPicker() {
-        if (destroyed) return
-        castDialog?.dismiss()
-        // 当前正在播的那条线路；没播台则提示先选台
-        val ch = currentChannel
-        val url = ch?.urls?.getOrNull(urlIndex)
-        if (ch == null || url.isNullOrBlank()) {
-            safeToast("请先播放一个频道再投屏")
-            return
-        }
-
-        val view = layoutInflater.inflate(R.layout.dialog_cast, null, false)
-        val hint = view.findViewById<TextView>(R.id.castHint)
-        val progress = view.findViewById<ProgressBar>(R.id.castProgress)
-        val list = view.findViewById<RecyclerView>(R.id.castList)
-        list.layoutManager = LinearLayoutManager(this)
-
-        val devices = ArrayList<DlnaCaster.Device>()
-        class DeviceVH(v: View) : RecyclerView.ViewHolder(v) {
-            val text: TextView = v.findViewById(R.id.castDeviceText)
-        }
-        val adapter = object : RecyclerView.Adapter<DeviceVH>() {
-            override fun getItemCount() = devices.size
-            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): DeviceVH =
-                DeviceVH(layoutInflater.inflate(R.layout.item_cast_device, parent, false))
-            override fun onBindViewHolder(holder: DeviceVH, position: Int) {
-                val d = devices[position]
-                holder.text.text = d.name
-                holder.itemView.setOnClickListener {
-                    // 推流放后台，先给个即时反馈（不再重新扫描，直接用缓存的 controlUrl 直投）
-                    hint.text = "正在连接 ${d.name}…"
-                    progress.visibility = View.VISIBLE
-                    Thread {
-                        val result = DlnaCaster.play(d, url, ch.displayName.ifEmpty { ch.name })
-                        castHandler.post {
-                            progress.visibility = View.GONE
-                            safeToast(result.message)
-                            if (result.ok) castDialog?.dismiss()
-                            else hint.text = result.message
-                        }
-                    }.start()
-                }
-            }
-        }
-        list.adapter = adapter
-
-        fun scan() {
-            hint.text = "正在搜索同一 WiFi 下的电视…"
-            progress.visibility = View.VISIBLE
-            list.visibility = View.GONE
-            Thread {
-                val result = DlnaCaster.discover(this)
-                castHandler.post {
-                    if (destroyed) return@post
-                    progress.visibility = View.GONE
-                    devices.clear()
-                    devices.addAll(result.devices)
-                    adapter.notifyDataSetChanged()
-                    list.visibility = if (devices.isEmpty()) View.GONE else View.VISIBLE
-                    hint.text = if (result.ok) "发现 ${devices.size} 台设备，点一台开始播放"
-                    else "${result.message}（确认手机与电视在同一 WiFi）"
-                }
-            }.start()
-        }
-
-        val dialog = AlertDialog.Builder(this)
-            .setView(view)
-            .setOnDismissListener { castDialog = null }
-            .create()
-        castDialog = dialog
-        if (runCatching { dialog.show() }.isFailure) {
-            castDialog = null
-            return
-        }
-        // 手机竖屏下弹窗宽度贴着屏宽减去边距，避免设备名太长被裁
-        val density = resources.displayMetrics.density
-        val panelWidth = (resources.displayMetrics.widthPixels - 40f * density).toInt()
-            .coerceAtMost((560f * density).toInt())
-        dialog.window?.apply {
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            setDimAmount(0.72f)
-            setLayout(panelWidth, WindowManager.LayoutParams.WRAP_CONTENT)
-            setGravity(Gravity.CENTER)
-        }
-        view.findViewById<TextView>(R.id.castCancel).setOnClickListener { dialog.dismiss() }
-        view.findViewById<TextView>(R.id.castRescan).setOnClickListener { scan() }
-
-        // 先显示上次扫描到的设备（秒出），再后台刷新
-        val cached = DlnaCaster.cachedDevices(this)
-        if (cached.isNotEmpty()) {
-            devices.addAll(cached)
-            adapter.notifyDataSetChanged()
-            list.visibility = View.VISIBLE
-            hint.text = "上次找到的设备，正在刷新…"
-        }
-        scan()
     }
 
     // ---------------------------------------------------------------- 分组 / 频道
@@ -1184,7 +1072,11 @@ class MainActivity : Activity() {
         val bucket = groups.getOrNull(groupIndex) ?: return
         // 「电影轮播」和「地方台」不显示台标：轮播源多是虎牙/YY 转流，台标基本是错的；
         // 地方台大量小频道没有台标，一列下来又空又乱。这两组只留文字。
-        val hideLogo = bucket.name == ChannelGroups.MOVIE_ROTATION || bucket.name == ChannelGroups.LOCAL
+        // 手机竖屏额外隐藏全部台标：竖屏右栏窄，台标位（logo_size + 12dp 间距）挤掉了
+        // 频道名，隐藏后台标位让给文字，长名字（如「广东体育」「CCTV-5+」）能完整显示。
+        val phonePortraitHideLogo = isPhone && UiMode.isPortrait(this)
+        val hideLogo = phonePortraitHideLogo ||
+            bucket.name == ChannelGroups.MOVIE_ROTATION || bucket.name == ChannelGroups.LOCAL
         val local = bucket.name == ChannelGroups.LOCAL
         updateColumnsForFocus()
         if (local) {
@@ -2004,7 +1896,16 @@ class MainActivity : Activity() {
             // 不至于让一次切台直接把 App 带崩。码流没变，画质不受影响。
             DefaultRenderersFactory(this)
                 .setEnableDecoderFallback(true)
-                .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF)
+                // 音频软解兜底：MediaCodec 解不了的编码（如 mp2 / MPEG-1/2 Audio）
+                // 交给 FFmpeg 扩展渲染器。小米电视等硬解正常的设备仍走硬解，行为不变；
+                // 只有硬解不支持的频道（广东体育/珠江等电信组播源）才走软解。
+                // FFmpeg so 要求 Android 5.0+，老设备维持 OFF，与引入前完全一致。
+                .setExtensionRendererMode(
+                    if (android.os.Build.VERSION.SDK_INT >= 21)
+                        DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
+                    else
+                        DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF
+                )
                 .apply {
                     // Android 8.0/8.1（TCL TV+OS 4.0 就在此列）厂商 MediaCodec 的异步回调
                     // 实现普遍有缺陷：切台时两个解码器交接 Surface，异步队列里残留的 buffer
@@ -3934,8 +3835,8 @@ class MainActivity : Activity() {
             RemoteKeys.BACK else rawCode
         val isOk = isOkKey(code)
 
-        // 手动换源 / 投屏对话框自己处理方向 / OK / 返回，别被下面的全局按键逻辑抢走
-        if (sourceDialog?.isShowing == true || castDialog?.isShowing == true) return super.dispatchKeyEvent(event)
+        // 手动换源对话框自己处理方向 / OK / 返回，别被下面的全局按键逻辑抢走
+        if (sourceDialog?.isShowing == true) return super.dispatchKeyEvent(event)
 
         // 启动后 1 秒内吞掉方向键与 OK，避免系统残留事件误触
         if (justLaunched() && (isOk || code == KeyEvent.KEYCODE_DPAD_UP ||
@@ -4368,9 +4269,6 @@ class MainActivity : Activity() {
         stopPodcastTick()
         radioBackdrop.setAnimating(false)
         handler.removeCallbacksAndMessages(null)
-        castHandler.removeCallbacksAndMessages(null)
-        runCatching { castDialog?.dismiss() }
-        castDialog = null
         pendingDirect = null
         pendingPrebufferStarts.clear()
         runCatching { playerView.player = null }
@@ -4393,6 +4291,15 @@ class MainActivity : Activity() {
 
         /** 分组列占面板的百分比：与布局里的 weight 一致，用来钉死左栏绝对宽度 */
         const val GROUP_COLUMN_WEIGHT = 36f
+
+        /**
+         * 手机竖屏的分组列权重：比电视/横屏的 36% 宽一档。
+         * 竖屏面板窄（屏宽 68%），左栏按 36% 只有约 1/4 屏宽，「港澳台」这类
+         * 三字分组名加上右侧数量角标会被挤成省略号。放宽到 44% 让名字显示完整，
+         * 右栏随之收窄——但手机竖屏下右栏台标已隐藏（见 renderRightPane），
+         * 省下的台标位正好补给频道名，整体不亏。
+         */
+        const val PHONE_PORTRAIT_GROUP_COLUMN_WEIGHT = 44f
 
         /** 10s：等这么久还没有曲目，就当这个台不发元数据 */
         const val NOW_PLAYING_WAIT_MS = 10_000L

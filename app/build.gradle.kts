@@ -25,10 +25,12 @@ android {
         // 80：去掉卡顿自动刷新/换线与提示；换源面板加「刷新当前线路」；全量台标
         // 81：3.1.0 发版——频道扩充到 345、CCTV-1 增 1080p 线路、列表底部「刷新去广告」
         // 82：3.2.0 发版——频道扩充至 545、体育/地方台/央视线路排序、分组顺序调整
+        // 83：3.2.1 发版——合入 FFmpeg 音频软解扩展，修复部分设备（手机/荣耀智慧屏）
+        //     播 MPEG-1/2 Audio(mp2) 频道（广东体育/广东珠江等）有画面无声音的问题
         // 同版本覆盖安装时部分 ROM 会重置应用数据（导致授权标记丢失）。
         // 每次发新包都递增 versionCode，让系统按「升级」处理、保留数据。
-        versionCode = 82
-        versionName = "3.2.0"
+        versionCode = 83
+        versionName = "3.2.1"
         // 4.4 没有原生 multidex（只有 5.0+ 才有），方法数超 64K 必须靠支持库
         multiDexEnabled = true
         // 捕获器在 MultiDex.install 之前就要用，必须留在主 dex
@@ -133,6 +135,12 @@ dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
     implementation("androidx.media3:media3-exoplayer:1.4.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.4.1")
+    // FFmpeg 音频软解扩展（Media3 1.4.1 配套，含 mp2/ac3/eac3 等）。
+    // 部分设备（手机、荣耀智慧屏等）的 MediaCodec 不支持 MPEG-1/2 Audio (mp2)，
+    // 电信组播源（广东体育/广东珠江等）会「有画面没声音」。此库作为 fallback：
+    // 硬解能解仍走硬解，解不了才交给 FFmpeg 软解，不影响正常频道。
+    // AAR 自带 minSdk 21 声明，manifest 已用 overrideLibrary 覆盖，运行时仅在 21+ 启用。
+    implementation(files("libs/media3-decoder-ffmpeg.aar"))
     // 港澳台有一批 rtmp:// 源（f13h.mine.nu），ExoPlayer 需要这个模块才能解 RTMP/FLV
     implementation("androidx.media3:media3-datasource-rtmp:1.4.1")
     implementation("androidx.media3:media3-ui:1.4.1")
