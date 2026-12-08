@@ -149,14 +149,16 @@ class MainActivity : Activity() {
     private lateinit var infoProgram: TextView
     private lateinit var errorHint: TextView
     private lateinit var loadingBar: com.xiaohei.tv.ui.SpinRingView
-    /** 频道列表下方的一键「刷新去广告」 */
-    private lateinit var refreshAdBtn: TextView
 
     /** 手机 or 电视：决定面板宽度、提示文案、是否启用触摸手势。冷启动时定一次。 */
     private var isPhone = false
 
     /** 手机专用横竖屏切换按钮；电视上永远是 gone，不参与任何逻辑。 */
     private lateinit var orientationBtn: TextView
+
+    /** 手机专用投屏弹窗（DLNA 设备列表）；电视上不会创建。 */
+    private var castDialog: AlertDialog? = null
+    private val castHandler = Handler(Looper.getMainLooper())
 
     private var player: ExoPlayer? = null
     private var allChannels: List<Channel> = emptyList()
@@ -534,7 +536,7 @@ class MainActivity : Activity() {
         forceSyncCodec = conservative ||
             (HarmonyCompat.needsSyncCodec && DeviceProfile.forced(this) != 0)
         isPhone = UiMode.isPhone(this)
-        Log.i("XiaoHeiTV", "device ${DeviceProfile.summary(this)} phone=$isPhone ${HarmonyCompat.summary()} syncCodec=$forceSyncCodec")
+        Log.i("XiaoHeiTV", "device ${DeviceProfile.summary(this)} phone=$isPhone ${UiMode.deviceReason(this)} ${HarmonyCompat.summary()} syncCodec=$forceSyncCodec")
         // 网络速度自适应：先建共享带宽估计器，后面所有播放器的拉流字节都计入它。
         // 必须在任何 prepare 之前——估计器没有数据时会按快网档处理（=v2.18.1 行为）。
         NetProbe.init(this)
@@ -580,19 +582,6 @@ class MainActivity : Activity() {
         infoProgram = findViewById(R.id.infoProgram)
         errorHint = findViewById(R.id.errorHint)
         loadingBar = findViewById(R.id.loadingBar)
-        refreshAdBtn = findViewById(R.id.refreshAdBtn)
-        // 频道列表下面那颗「刷新去广告」：只是把当前这一路重新起播一次，
-        // 不改起播点、不动播放器配置。
-        refreshAdBtn.setOnClickListener { refreshAd() }
-        refreshAdBtn.setOnKeyListener { _, keyCode, event ->
-            // ↑ 回到频道列表，按当前频道定位；不接管其它键，← 还能回分组栏
-            if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_UP) {
-                channelList.requestFocus()
-                val pos = channelAdapter.positionOf(currentChannel?.name ?: "")
-                focusChannelAt(if (pos >= 0) pos else 0)
-                true
-            } else false
-        }
         radioOverlay = findViewById(R.id.radioOverlay)
         radioName = findViewById(R.id.radioName)
         radioBackdrop = findViewById(R.id.radioBackdrop)
@@ -745,6 +734,7 @@ class MainActivity : Activity() {
         if (isPhone) {
             setupTouchInteractions()
             setupOrientationButton()
+            setupCastButton()
         }
         loadChannels()
     }
@@ -949,6 +939,121 @@ class MainActivity : Activity() {
         orientationBtn.text = if (targetLandscape) "竖屏" else "横屏"
     }
 
+    // ---------------------------------------------------------------- 手机投屏（DLNA）
+
+    /** 手机端投屏按钮：电视端整个按钮条 gone，这里只会被 isPhone 调用一次。 */
+    private fun setupCastButton() {
+        val bar = findViewById<View>(R.id.phoneButtonBar) ?: return
+        bar.visibility = View.VISIBLE
+        findViewById<View>(R.id.castBtn).setOnClickListener {
+            if (justLaunched()) return@setOnClickListener
+            openCastPicker()
+        }
+    }
+
+    /**
+     * 打开投屏弹窗：后台扫描 DLNA 设备 → 主线程更新列表 → 点某台把当前频道推过去。
+     * 网络扫描全部在 Thread 里跑（4.4 StrictMode 禁止主线程网络），结果回主线程。
+     */
+    private fun openCastPicker() {
+        if (destroyed) return
+        castDialog?.dismiss()
+        // 当前正在播的那条线路；没播台则提示先选台
+        val ch = currentChannel
+        val url = ch?.urls?.getOrNull(urlIndex)
+        if (ch == null || url.isNullOrBlank()) {
+            safeToast("请先播放一个频道再投屏")
+            return
+        }
+
+        val view = layoutInflater.inflate(R.layout.dialog_cast, null, false)
+        val hint = view.findViewById<TextView>(R.id.castHint)
+        val progress = view.findViewById<ProgressBar>(R.id.castProgress)
+        val list = view.findViewById<RecyclerView>(R.id.castList)
+        list.layoutManager = LinearLayoutManager(this)
+
+        val devices = ArrayList<DlnaCaster.Device>()
+        class DeviceVH(v: View) : RecyclerView.ViewHolder(v) {
+            val text: TextView = v.findViewById(R.id.castDeviceText)
+        }
+        val adapter = object : RecyclerView.Adapter<DeviceVH>() {
+            override fun getItemCount() = devices.size
+            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): DeviceVH =
+                DeviceVH(layoutInflater.inflate(R.layout.item_cast_device, parent, false))
+            override fun onBindViewHolder(holder: DeviceVH, position: Int) {
+                val d = devices[position]
+                holder.text.text = d.name
+                holder.itemView.setOnClickListener {
+                    // 推流放后台，先给个即时反馈（不再重新扫描，直接用缓存的 controlUrl 直投）
+                    hint.text = "正在连接 ${d.name}…"
+                    progress.visibility = View.VISIBLE
+                    Thread {
+                        val result = DlnaCaster.play(d, url, ch.displayName.ifEmpty { ch.name })
+                        castHandler.post {
+                            progress.visibility = View.GONE
+                            safeToast(result.message)
+                            if (result.ok) castDialog?.dismiss()
+                            else hint.text = result.message
+                        }
+                    }.start()
+                }
+            }
+        }
+        list.adapter = adapter
+
+        fun scan() {
+            hint.text = "正在搜索同一 WiFi 下的电视…"
+            progress.visibility = View.VISIBLE
+            list.visibility = View.GONE
+            Thread {
+                val result = DlnaCaster.discover(this)
+                castHandler.post {
+                    if (destroyed) return@post
+                    progress.visibility = View.GONE
+                    devices.clear()
+                    devices.addAll(result.devices)
+                    adapter.notifyDataSetChanged()
+                    list.visibility = if (devices.isEmpty()) View.GONE else View.VISIBLE
+                    hint.text = if (result.ok) "发现 ${devices.size} 台设备，点一台开始播放"
+                    else "${result.message}（确认手机与电视在同一 WiFi）"
+                }
+            }.start()
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(view)
+            .setOnDismissListener { castDialog = null }
+            .create()
+        castDialog = dialog
+        if (runCatching { dialog.show() }.isFailure) {
+            castDialog = null
+            return
+        }
+        // 手机竖屏下弹窗宽度贴着屏宽减去边距，避免设备名太长被裁
+        val density = resources.displayMetrics.density
+        val panelWidth = (resources.displayMetrics.widthPixels - 40f * density).toInt()
+            .coerceAtMost((560f * density).toInt())
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setDimAmount(0.72f)
+            setLayout(panelWidth, WindowManager.LayoutParams.WRAP_CONTENT)
+            setGravity(Gravity.CENTER)
+        }
+        view.findViewById<TextView>(R.id.castCancel).setOnClickListener { dialog.dismiss() }
+        view.findViewById<TextView>(R.id.castRescan).setOnClickListener { scan() }
+
+        // 先显示上次扫描到的设备（秒出），再后台刷新
+        val cached = DlnaCaster.cachedDevices(this)
+        if (cached.isNotEmpty()) {
+            devices.addAll(cached)
+            adapter.notifyDataSetChanged()
+            list.visibility = View.VISIBLE
+            hint.text = "上次找到的设备，正在刷新…"
+        }
+        scan()
+    }
+
     // ---------------------------------------------------------------- 分组 / 频道
 
     /** 按固定顺序把频道装进分组桶；「收藏」为空时不显示 */
@@ -969,10 +1074,18 @@ class MainActivity : Activity() {
         val localChannels = allChannels.filter { ChannelGroups.isLocal(it.group) }
         localByProvince = localChannels
             .groupBy { ChannelGroups.provinceOf(it.group) }
-            .mapValues { (_, list) -> list.sortedBy { it.name } }
-        // 省份按频道数从多到少、再按名称排，热门大省在前
+            .mapValues { (prov, list) ->
+                if (prov == "广东") {
+                    // 广东：广东/广州/潮州的四字频道按指定顺序置顶（用户要求）
+                    list.sortedWith(compareBy({ ChannelGroups.guangdongDisplayKey(it.name) }, { it.name }))
+                } else {
+                    list.sortedBy { it.name }
+                }
+            }
+        // 省份排序：广东置顶（放在浙江前面），其余按频道数从多到少、再按名称排
         localProvinces = localByProvince.keys
-            .sortedWith(compareByDescending<String> { localByProvince[it]?.size ?: 0 }.thenBy { it })
+            .sortedWith(compareByDescending<String> { ChannelGroups.provincePriority(it) }
+                .thenByDescending { localByProvince[it]?.size ?: 0 }.thenBy { it })
         // 央视系体育频道虽归在「体育」组，用户也要求在「央视」组能看到：
         // 只是往央视桶里多放一份引用（不复制 Channel、不改 allChannels），
         // 这样切台序列 zapList 仍然是每频道一条，收藏/播放记忆也都按频道名走，不受影响。
@@ -1030,8 +1143,12 @@ class MainActivity : Activity() {
             if (g == ChannelGroups.HKMO_TW && cctvMirrorInHkmo.isNotEmpty()) {
                 // 环球电视插在凤凰中文之后：前面几个是用户指定靠前的常用台，不挤占；
                 // 比放在末尾好找。央视组仍保留它，这里只是多一份展示引用。
+                // 凤凰中文下面已经接了凤凰资讯时，就顺延到凤凰资讯之后，
+                // 免得把凤凰两兄弟拆开。
                 val mutable = list.toMutableList()
-                val anchor = mutable.indexOfFirst { it.name == "凤凰中文" }
+                val anchor = mutable.indexOfFirst { it.name == "凤凰资讯" }
+                    .takeIf { it >= 0 }
+                    ?: mutable.indexOfFirst { it.name == "凤凰中文" }
                 mutable.addAll(if (anchor >= 0) anchor + 1 else mutable.size, cctvMirrorInHkmo)
                 list = mutable.distinctBy { it.name }
             }
@@ -1720,19 +1837,6 @@ class MainActivity : Activity() {
         } else {
             playChannel(ch)
         }
-    }
-
-    /**
-     * 频道列表下方的「刷新去广告」。
-     *
-     * 只做一个显式的文字入口：点一下＝把当前这一路重新起播一次。播放器的起播点
-     * 保持库里的默认行为（直播点后退 2~3 个分片），不做任何贴边处理，避免和
-     * 换台、声画对齐这些主路径掺在一起。
-     */
-    private fun refreshAd() {
-        val ch = currentChannel ?: return
-        if (ch.isAudio) return
-        refreshLine(ch, urlIndex)
     }
 
     /** 打开影视模块（独立 Activity，海报墙 + 用户自填片源，与直播播放器互不干扰） */    private fun openMovie() {
@@ -3105,8 +3209,6 @@ class MainActivity : Activity() {
     private fun applyRadioUi(ch: Channel) {
         val audio = ch.isAudio
         radioOverlay.visibility = if (audio) View.VISIBLE else View.GONE
-        // 电台没有贴片广告，也没有「直播边缘」这回事：这一格只对视频台有意义
-        refreshAdBtn.visibility = if (audio) View.GONE else View.VISIBLE
         if (audio) {
             val ep = currentEpisode
             val podcast = ch.isPodcast && ep != null
@@ -3832,8 +3934,8 @@ class MainActivity : Activity() {
             RemoteKeys.BACK else rawCode
         val isOk = isOkKey(code)
 
-        // 手动换源对话框自己处理方向 / OK / 返回，别被下面的全局按键逻辑抢走
-        if (sourceDialog?.isShowing == true) return super.dispatchKeyEvent(event)
+        // 手动换源 / 投屏对话框自己处理方向 / OK / 返回，别被下面的全局按键逻辑抢走
+        if (sourceDialog?.isShowing == true || castDialog?.isShowing == true) return super.dispatchKeyEvent(event)
 
         // 启动后 1 秒内吞掉方向键与 OK，避免系统残留事件误触
         if (justLaunched() && (isOk || code == KeyEvent.KEYCODE_DPAD_UP ||
@@ -4266,6 +4368,9 @@ class MainActivity : Activity() {
         stopPodcastTick()
         radioBackdrop.setAnimating(false)
         handler.removeCallbacksAndMessages(null)
+        castHandler.removeCallbacksAndMessages(null)
+        runCatching { castDialog?.dismiss() }
+        castDialog = null
         pendingDirect = null
         pendingPrebufferStarts.clear()
         runCatching { playerView.player = null }

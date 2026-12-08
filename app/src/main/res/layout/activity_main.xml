@@ -393,45 +393,17 @@
                         android:background="@color/divider"
                         android:visibility="gone" />
 
-                    <LinearLayout
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/channelList"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="62"
-                        android:orientation="vertical">
-
-                        <androidx.recyclerview.widget.RecyclerView
-                            android:id="@+id/channelList"
-                            android:layout_width="match_parent"
-                            android:layout_height="0dp"
-                            android:layout_weight="1"
-                            android:clipChildren="false"
-                            android:clipToPadding="false"
-                            android:paddingStart="8dp"
-                            android:paddingEnd="8dp"
-                            android:paddingBottom="12dp"
-                            tools:listitem="@layout/item_channel" />
-
-                        <!-- 频道列表底部：一个显式的「刷新去广告」文字入口。
-                             点一下只是把当前这一路重新起播，不改播放器起播点。 -->
-                        <TextView
-                            android:id="@+id/refreshAdBtn"
-                            android:layout_width="match_parent"
-                            android:layout_height="40dp"
-                            android:layout_marginStart="10dp"
-                            android:layout_marginEnd="10dp"
-                            android:layout_marginBottom="6dp"
-                            android:background="@drawable/source_line_bg"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:fontFamily="sans-serif-medium"
-                            android:gravity="center"
-                            android:includeFontPadding="false"
-                            android:letterSpacing="0.02"
-                            android:text="刷新去广告"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="13sp" />
-
-                    </LinearLayout>
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:paddingBottom="12dp"
+                        tools:listitem="@layout/item_channel" />
 
                 </LinearLayout>
             </LinearLayout>
@@ -648,26 +620,52 @@
             android:textSize="11sp" />
     </LinearLayout>
 
-    <!-- 手机专用：横竖屏切换按钮。电视恒横屏，默认 gone，代码里仅手机设备才显示。
-         放右上角、半透明，不挡画面主体；点击在横屏/竖屏间切换。 -->
-    <TextView
-        android:id="@+id/orientationBtn"
+    <!-- 手机专用按钮条：投屏 + 横竖屏切换。电视端整条 gone，代码里仅手机设备才显示。
+         放右上角、半透明，不挡画面主体。 -->
+    <LinearLayout
+        android:id="@+id/phoneButtonBar"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|end"
         android:layout_marginTop="14dp"
         android:layout_marginEnd="14dp"
-        android:background="@drawable/card_overlay"
-        android:clickable="true"
-        android:contentDescription="切换横竖屏"
-        android:focusable="false"
-        android:gravity="center"
-        android:minWidth="52dp"
-        android:minHeight="40dp"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        android:text="横屏"
-        android:textColor="@color/text_primary"
-        android:textSize="13sp"
-        android:visibility="gone" />
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <!-- 投屏：扫描局域网 DLNA 电视，把当前频道推到电视播放 -->
+        <TextView
+            android:id="@+id/castBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/card_overlay"
+            android:clickable="true"
+            android:contentDescription="投屏到电视"
+            android:focusable="false"
+            android:gravity="center"
+            android:minHeight="40dp"
+            android:minWidth="52dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="投屏"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/orientationBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/card_overlay"
+            android:clickable="true"
+            android:contentDescription="切换横竖屏"
+            android:focusable="false"
+            android:gravity="center"
+            android:minWidth="52dp"
+            android:minHeight="40dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="横屏"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp" />
+    </LinearLayout>
 </FrameLayout>

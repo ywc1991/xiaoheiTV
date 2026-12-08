@@ -5,7 +5,7 @@ import com.xiaohei.tv.model.Channel
 /**
  * 频道分组规则。
  *
- * 顺序：收藏 → 央视 → 卫视 → 体育 → 戏曲 → 港澳台 → 广播 → 有声书 → 播客
+ * 顺序：收藏 → 体育 → 戏曲 → 少儿 → 央视 → 卫视 → 地方台 → 港澳台 → 海外 → 广播 → 有声书 → 播客 → 电影轮播
  *
  * 「广播」是纯音频网络电台，独立成组，不参与视频台的全屏上下键循环。
  * 「有声书」是按本聚合的音频书（一本一行，OK 打开封面书架），
@@ -40,9 +40,24 @@ object ChannelGroups {
 
     /** 固定展示顺序（不再有「其他」） */
     val ORDER = listOf(
-        FAVORITE, MOVIE_ROTATION, OPERA, KIDS, SPORTS, CCTV, SATELLITE, LOCAL, HKMO_TW,
-        OVERSEAS, RADIO, AUDIOBOOK, PODCAST
+        FAVORITE, SPORTS, OPERA, KIDS, CCTV, SATELLITE, LOCAL, HKMO_TW,
+        OVERSEAS, RADIO, AUDIOBOOK, PODCAST, MOVIE_ROTATION
     )
+
+    /** 广东省频道置顶顺序：广东/广州/潮州的四字频道排在最前 */
+    private val guangdongTopNames = listOf(
+        "广东影视", "广东珠江", "广州新闻", "广州综合", "广州都市", "潮州综合"
+    )
+
+    /** 广东省内展示排序键：置顶频道按指定顺序在前，其余排后面 */
+    fun guangdongDisplayKey(name: String): Int {
+        val i = guangdongTopNames.indexOfFirst { it == name.trim() }
+        return if (i >= 0) i else guangdongTopNames.size
+    }
+
+    /** 省份置顶：广东放到浙江前面（广东优先，其余仍按频道数降序） */
+    fun provincePriority(province: String): Int =
+        if (province.trim() == "广东") 1 else 0
 
     /** 是否为地方频道分组（group 形如「地方|浙江」） */
     fun isLocal(group: String): Boolean = group.startsWith(LOCAL_PREFIX)

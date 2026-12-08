@@ -256,10 +256,19 @@ http://107.150.60.122/live/hbwshd.m3u8
 https://tylive.kan0512.com/norecord/csztv4k_4k.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/Love%20Nature%204K.png" group-title="卫视",Love Nature 4K
 https://pb-ehs1glsha1juy.akamaized.net/Love_Nature_4K.m3u8
+#EXTINF:-1 tvg-logo="" group-title="体育",广东体育
+http://hongzhijiaoyu.net:8188/udp/239.77.0.112:5146
+http://38.75.136.137:98/gslb/dsdqpub/gdty.m3u8?auth=testpub
+http://167.88.62.43:64013/0.ts
+http://218.13.170.98:9901/tsfile/live/0019_1.m3u8
+http://120.238.85.131:9901/tsfile/live/1013_1.m3u8
+http://120.198.95.220:9901/tsfile/live/1013_1.m3u8?key=txiptv
+https://2.fast.hidns.vip/163189/gdty
+http://r.jdshipin.com/LiYdg
+#EXTINF:-1 tvg-logo="" group-title="体育",ESPN
+http://85.237.89.160:9590/usa-s/ESPN-HD/index.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E7%88%B1%E4%BD%93%E8%82%B2.png" group-title="体育",爱体育
 http://hwltc.tv.cdn.zj.chinamobile.com/PLTV/88888888/224/3221230103/index.m3u8
-#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/CCTV5%2B.png" group-title="体育",CCTV-5+
-http://219.147.245.238:25480/newlive/live/hls/6/live.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%A4%A9%E6%B4%A5%E4%BD%93%E8%82%B2.png" group-title="体育",天津体育
 http://63.141.230.178:82/gslb/zbdq5.m3u8?id=tjtv5
 http://38.75.136.137:98/gslb/dsdqpub/tjtv5.m3u8?auth=testpub
@@ -269,8 +278,20 @@ http://38.75.136.137:98/gslb/dsdqpub/fyzq.m3u8?auth=testpub
 http://107.150.60.122/live/cctv5hd.m3u8
 http://120.76.248.139/live/bfgd/4200000246.m3u8
 http://124.165.251.82:85/tsfile/live/0005_1.m3u8?key=txiptv&playlive=1&authid=0
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/CCTV5%2B.png" group-title="体育",CCTV-5+
+http://219.147.245.238:25480/newlive/live/hls/6/live.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%A4%AE%E8%A7%86%E5%8F%B0%E7%90%83.png" group-title="体育",央视台球
 http://107.150.60.122/live/ystq.m3u8
+#EXTINF:-1 tvg-logo="" group-title="体育",NBA TV
+http://23.237.104.106:8080/USA_NBA/index.m3u8
+#EXTINF:-1 tvg-logo="" group-title="体育",ESPN2
+http://85.237.89.160:9590/usa-s/ESPN-2-HD/index.m3u8
+#EXTINF:-1 tvg-logo="" group-title="体育",ESPNU
+http://85.237.89.160:9590/usa-s/ESPN-U-HD/index.m3u8
+#EXTINF:-1 tvg-logo="" group-title="体育",Fox Sports News
+https://skynewsau-live-premium.akamaized.net/hls/live/2105307/foxsportsnews/live_1080p.m3u8
+#EXTINF:-1 tvg-logo="" group-title="体育",beIN SPORTS XTRA
+https://bein-xtra-bein.amagi.tv/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%8D%8E%E8%A7%86%E6%96%B0%E9%97%BB.png" group-title="港澳台",华视新闻
 https://d2jc41c1shgcol.cloudfront.net/live/ctsnewsqt/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%B8%9C%E6%A3%AE%E6%96%B0%E9%97%BB.png" group-title="港澳台",东森新闻
@@ -278,23 +299,31 @@ https://d2jc41c1shgcol.cloudfront.net/live/EBCNews/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%B8%AD%E8%A7%86%E6%96%B0%E9%97%BB.png" group-title="港澳台",中视新闻
 https://d2jc41c1shgcol.cloudfront.net/live/ctvnewsqt/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E7%BF%A1%E7%BF%A0%E5%8F%B0.png" group-title="港澳台",翡翠台
-https://cdn3.indevs.in/stream/tvb/fct/stream_0.php
+http://120.198.95.220:9901/tsfile/live/1004_1.m3u8?key=txiptv
 https://10.fast.hidns.vip/163189/fct/
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%87%A4%E5%87%B0%E4%B8%AD%E6%96%87.png" group-title="港澳台",凤凰中文
+http://221.7.175.154:8445/tsfile/live/1021_1.m3u8?key=txiptv&playlive=1&authid=0
 http://43.152.224.209/qctv.fengshows.cn/live/0701pcc72.flv
+http://43.152.224.209/qctv.fengshows.cn/live/0701pcc72.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%87%A4%E5%87%B0%E9%A6%99%E6%B8%AF.png" group-title="港澳台",凤凰香港
-http://43.152.224.209/qctv.fengshows.cn/live/0701phk72.flv
 http://43.152.224.209/qctv.fengshows.cn/live/0701phk72.m3u8
+http://43.152.224.209/qctv.fengshows.cn/live/0701phk72.flv
+http://221.7.175.154:8445/tsfile/live/1020_1.m3u8?key=txiptv&playlive=1&authid=0
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%87%A4%E5%87%B0%E8%B5%84%E8%AE%AF.png" group-title="港澳台",凤凰资讯
+http://43.152.224.209/qctv.fengshows.cn/live/0701pin72.m3u8
+http://43.152.224.209/qctv.fengshows.cn/live/0701pin72.flv
+#EXTINF:-1 tvg-logo="" group-title="港澳台",凤凰电影
+http://fn.122020.xyz:4000/rtp/239.253.93.81:6247
+http://221.7.175.154:8445/tsfile/live/1022_1.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%B8%89%E7%AB%8B%E6%96%B0%E9%97%BB.png" group-title="港澳台",三立新闻
 https://d2jc41c1shgcol.cloudfront.net/live/setnewsrtmp/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%B8%AD%E5%A4%A9%E6%96%B0%E9%97%BB.png" group-title="港澳台",中天新闻
 https://d2jc41c1shgcol.cloudfront.net/live/CtiNEWS1/playlist.m3u8
 http://111.0.115.129:8081/live/000ztxw.m3u8
-#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%94%AF%E5%BF%83TV.png" group-title="港澳台",唯心TV
-http://mobile.ccdntech.com/transcoder/_definst_/vod164_Live/live/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/TVBS%E6%96%B0%E9%97%BB%E5%8F%B0.png" group-title="港澳台",TVBS新闻台
 http://61.221.215.25:8800/hls/9/index.m3u8
 https://d2jc41c1shgcol.cloudfront.net/live/tvbsnewsqt/playlist.m3u8
+http://38.64.72.148/hls/modn/list/4027/chunklist1.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B0%91%E8%A7%86%E6%96%B0%E9%97%BB%E5%8F%B0.png" group-title="港澳台",民视新闻台
 http://38.64.72.148/hls/modn/list/4012/chunklist1.m3u8
 https://d2jc41c1shgcol.cloudfront.net/live/ftvnewsqt/playlist.m3u8
@@ -486,6 +515,47 @@ http://stream5.jlntv.cn/hn/sd/live.m3u8
 http://stream8.jlntv.cn/cbstv/sd/live.m3u8?zjild
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%95%BF%E7%99%BD%E6%9C%9D%E8%AF%AD.png" group-title="地方|吉林",长白朝语
 http://hplayer1.juyun.tv:80/camera/11344136.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%90%89%E6%9E%97%E5%B8%82%E7%BB%BC%E5%90%88.png" group-title="地方|吉林",吉林市综合
+http://stream2.jlntv.cn:80/jilin1/sd/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%90%89%E6%9E%97%E7%BA%AA%E5%BD%95%E7%89%87%E8%BD%AE%E6%92%AD.png" group-title="地方|吉林",吉林纪录片轮播
+http://lsfb.avap.jilintv.cn/zqvk7vpj/channel/da805d8d77a24db8aaa62328eb6d874e/index.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%9B%9B%E5%B9%B3TV.png" group-title="地方|吉林",四平TV
+http://stream2.jlntv.cn/sptv/sd/live.m3u8?_upt=f27750421743154598
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%9D%BE%E5%8E%9F%E5%85%AC%E5%85%B1%E9%A2%91%E9%81%93.png" group-title="地方|吉林",松原公共频道
+http://stream8.jlntv.cn/sytv2/sd/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%A1%A6%E7%94%B8%E7%BB%BC%E5%90%88.png" group-title="地方|吉林",桦甸综合
+http://stream10.jlntv.cn/huadian/sd/live.m3u8
+http://stream9.jlntv.cn:80/aac_huadiangb/playlist.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E7%99%BD%E5%9F%8E.png" group-title="地方|吉林",白城
+https://stream2.jlntv.cn/baicheng1/sd/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E7%99%BD%E5%B1%B1.png" group-title="地方|吉林",白山
+https://stream2.jlntv.cn/baishan1/sd/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E7%99%BD%E5%B1%B1%E5%85%AC%E5%85%B1.png" group-title="地方|吉林",白山公共
+http://stream8.jlntv.cn/baishan2/playlist.m3u8?zjild
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E7%A3%90%E7%9F%B3%E7%BB%BC%E5%90%88.png" group-title="地方|吉林",磐石综合
+http://stream5.jlntv.cn/ps/sd/live.m3u8
+http://stream3.jlntv.cn:80/aac_psgb/sd/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%88%92%E5%85%B0%E7%BB%BC%E5%90%88.png" group-title="地方|吉林",舒兰综合
+http://stream8.jlntv.cn/shulan/sd/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%80%9A%E5%8C%96.png" group-title="地方|吉林",通化
+https://stream2.jlntv.cn/tonghua1/sd/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%80%9A%E5%8C%96%E5%8E%BF%E7%BB%BC%E5%90%88.png" group-title="地方|吉林",通化县综合
+http://stream5.jlntv.cn/thx/playlist.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%80%9A%E5%8C%96%E7%BB%BC%E5%90%88.png" group-title="地方|吉林",通化综合
+http://stream5.jlntv.cn/thx/sd/live.m3u8
+http://stream5.jlntv.cn/thx/sd/live.m3u8?zjild
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%95%BF%E6%98%A5.png" group-title="地方|吉林",长春
+https://stream2.jlntv.cn/jlcc/sd/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%95%BF%E6%98%A5%E4%B9%9D%E5%8F%B0%E5%8C%BA.png" group-title="地方|吉林",长春九台区
+http://stream10.jlntv.cn/jiutaitv/playlist.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%95%BF%E6%98%A5%E5%B8%82%E6%B0%91%E7%94%9F%E6%B4%BB%E9%A2%91%E9%81%93.png" group-title="地方|吉林",长春市民生活频道
+https://p2hs.vzan.com/slowlive/448284006867552616/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%95%BF%E6%98%A5%E7%BB%BC%E5%90%88.png" group-title="地方|吉林",长春综合
+http://stream2.jlntv.cn/jlcc/sd/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%95%BF%E6%98%A5%E7%BB%BC%E5%90%88%E9%A2%91%E9%81%93.png" group-title="地方|吉林",长春综合频道
+https://p2hs.vzan.com/slowlive/164981377219303011/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%95%BF%E7%99%BD%E5%B1%B1%E7%BB%BC%E5%90%88.png" group-title="地方|吉林",长白山综合
+http://stream8.jlntv.cn/cbstv/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%BA%95%E7%A0%94%E7%BB%BC%E5%90%88.png" group-title="地方|四川",井研综合
 http://tvfile.jyrmt.cn/nmip-media/channellive/channel104452/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%89%91%E9%98%81%E7%BB%BC%E5%90%88.png" group-title="地方|四川",剑阁综合
@@ -510,6 +580,36 @@ http://file.ysxtv.cn/cms/videos/nmip-media/channellive/channel4/playlist.m3u8?zs
 https://play.yunxya.com/channellive/xinwen.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%9D%92%E5%B7%9D%E7%BB%BC%E5%90%88.png" group-title="地方|四川",青川综合
 http://qcfile.qcrmt.com/nmip-media/channellive/channel100933/playlist.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%86%85%E6%B1%9F.png" group-title="地方|四川",内江
+https://njzb.scnj.tv/hls_njtv_direct/1.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%86%85%E6%B1%9F%E7%A7%91%E6%95%99.png" group-title="地方|四川",内江科教
+https://njzb.scnj.tv/hls_njtv_direct/9.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%9B%9B%E5%B7%9D%E6%B3%B8%E5%B7%9E%E7%A7%91%E6%95%99.png" group-title="地方|四川",四川泸州科教
+http://file.luzhoubs.com/nmip-media/channellive/channel103074/playlist.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%AE%A3%E6%B1%89.png" group-title="地方|四川",宣汉
+http://livexuanhan.chinamcache.com/live/push1.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%AE%A3%E6%B1%89%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88.png" group-title="地方|四川",宣汉新闻综合
+http://livexuanhan.chinamcache.com:80/live/push1.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%B9%BF%E5%85%83%E6%96%B0%E9%97%BB.png" group-title="地方|四川",广元新闻
+https://m3u8.channel.dzsm.com/nmip-media/channellive/channel100999/playlist.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%B9%BF%E5%AE%89%E5%85%AC%E5%85%B1%E9%A2%91%E9%81%93.png" group-title="地方|四川",广安公共频道
+http://live1.gatv.com.cn:85/live/GGPD.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%B9%BF%E5%AE%89%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88%E9%A2%91%E9%81%93.png" group-title="地方|四川",广安新闻综合频道
+http://live1.gatv.com.cn:85/live/XWZH.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%88%90%E9%83%BD%E9%AB%98%E6%96%B0.png" group-title="地方|四川",成都高新
+https://livepgc.chinamcache.com/pgc/d849e3b837e34409b46124c267a8a1cf.m3u8?auth_key=1719565624-0-0-c80453df5f2edc88776ce766e497b52b
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B3%B8%E5%B7%9E%E5%85%AC%E5%85%B1%E9%A2%91%E9%81%93.png" group-title="地方|四川",泸州公共频道
+http://m3u8.channel.luzhoubs.com/nmip-media/channellive/channel102221/playlist.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B3%B8%E5%B7%9E%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88.png" group-title="地方|四川",泸州新闻综合
+http://m3u8.channel.luzhoubs.com/nmip-media/channellive/channel106011/playlist.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B3%B8%E5%B7%9E%E7%A7%91%E6%95%99%E9%A2%91%E9%81%93.png" group-title="地方|四川",泸州科教频道
+http://m3u8.channel.luzhoubs.com/nmip-media/channellive/channel103074/playlist.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E7%94%98%E5%AD%9C%E7%BB%BC%E5%90%88.png" group-title="地方|四川",甘孜综合
+http://tv.drs.ganzitv.com:8100/channellive/gztv.flv?zsicd
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%98%BF%E5%9D%9D%E7%BB%BC%E5%90%88.png" group-title="地方|四川",阿坝综合
+http://apppull.aba-news.com.cn/live/be5325350190100009f6751d00000000.flv?wsSecret=ddd23d18b26744116ef3e201de2c9683&wsTime=2019657600
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%9B%85%E5%AE%89%E9%9B%A8%E5%9F%8E.png" group-title="地方|四川",雅安雨城
+https://m3u8channel-yc.yunxya.com/nmip-media/channellive/channel100103/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%BA%B3%E5%B7%9E%E5%86%9C%E6%9D%91.png" group-title="地方|安徽",亳州农村
 http://zbbf2.ahbztv.com/live/418.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%9B%BA%E9%95%87%E6%96%B0%E9%97%BB.png" group-title="地方|安徽",固镇新闻
@@ -518,6 +618,28 @@ http://www.guzhenm.com:7001/hls/hd-live.m3u8
 https://live.gdtv.ah.cn/live/newsTV.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E7%A5%81%E9%97%A8%E7%BB%BC%E5%90%88.png" group-title="地方|安徽",祁门综合
 http://zbbf2.ahbztv.com/live/416.m3u8?zanhd
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%BA%B3%E5%B7%9E%E5%86%9C%E6%9D%91%E9%A2%91%E9%81%93.png" group-title="地方|安徽",亳州农村频道
+http://zbbf2.ahbztv.com/live/418.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%BA%B3%E5%B7%9E%E7%BB%BC%E5%90%88.png" group-title="地方|安徽",亳州综合
+http://zbbf2.ahbztv.com/live/416.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%AE%89%E5%BA%86.png" group-title="地方|安徽",安庆
+https://aq-live.media.xinhuamm.net/r/252b77197b104e1aa2456481204fb656.m3u8?auth_key=2341308330-0-0-4e8ffbdb0c0dcfab23e1b8962730f59d
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%AE%89%E5%BA%86%E7%BB%8F%E6%B5%8E%E7%94%9F%E6%B4%BB.png" group-title="地方|安徽",安庆经济生活
+https://aq-live.media.xinhuamm.net/r/ed093a3514bd4174b1dbd5af8a8e0a9c.m3u8?auth_key=2341308528-0-0-1d8df1d541b495f33875e247c9300fc1
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%AE%89%E5%BE%BD%E5%AF%BC%E8%A7%86.png" group-title="地方|安徽",安徽导视
+http://dspdhls.appcoo.com:8888/live/dspd/index.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B1%A0%E5%B7%9E%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88.png" group-title="地方|安徽",池州新闻综合
+http://gbds.chiznews.com:8037/live/xwzh.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B7%AE%E5%8C%97%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88.png" group-title="地方|安徽",淮北新闻综合
+https://vms-x.hbnews.net:443/video/xwzh/index.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B7%AE%E5%8C%97%E7%BB%8F%E6%B5%8E%E7%94%9F%E6%B4%BB.png" group-title="地方|安徽",淮北经济生活
+https://vms-x.hbnews.net:443/video/JJSH/index.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%98%9C%E9%98%B3%E7%94%9F%E6%B4%BB%E9%A2%91%E9%81%93.png" group-title="地方|安徽",阜阳生活频道
+http://41007.hlsplay.aodianyun.com/tv_radio_41007/tv_channel_2853.m3u8?auth_key=4835990486-0-0-dcdb6cc0aee871a664044ee7a3e83308&extra_key=jiEx28IYtuWJ1_w9kBTIOKIb4qAj8AdUpC907-3A-1heP_ZkcC9shKy2LFM4R9AiQLgQILrQJL1arILWCMAAizwLLRfZ5JckaokxNmuSv2KZs6SyYxsEki45eCNOFysmPiq_XKQRYYjgnOQiBte9knM20QVSjr7_kfGY0ZMQJoKWXhwFqOC7MaahYRl6X9Bv
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%A9%AC%E9%9E%8D%E5%B1%B1%E6%96%B0%E9%97%BB.png" group-title="地方|安徽",马鞍山新闻
+https://live.masbcx.cn/37da93f77452420d8990a9e91d865b81/94a165a5a7104676b7c68e39b4917d20.m3u8?auth_key=2334657789-9dd6b0079eb842f3a29bba1254dfedc3-0-2175f4b991c6e69d890d998237654a14
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%A9%AC%E9%9E%8D%E5%B1%B1%E7%A7%91%E6%95%99.png" group-title="地方|安徽",马鞍山科教
+https://live.masbcx.cn/fe60c7f6a746404590186208394ceb43/935bce782af148c18a8048eabb0d7afa.m3u8?auth_key=2334657804-859d6a4ae6094480b20ff635612cd14d-0-8151ea4280c5f6a71fad438456ffa6df
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%B8%87%E8%8D%A3%E7%BB%BC%E5%90%88.png" group-title="地方|山西",万荣综合
 http://60.222.246.220:19433/hls1.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%8F%A4%E5%8E%BF%E7%BB%BC%E5%90%88.png" group-title="地方|山西",古县综合
@@ -528,18 +650,83 @@ https://p2.vzan.com/slowlive/596867413819827251/live.m3u8?zbid=1725814272&amp;am
 http://lbyzztfe.live.sxmty.com/live/hls/645ff4c60e0a49f0a203abbd73dd8be9/0720e665f10f48e98c9639f4f492fb4a-1.m3u8?zshanxd
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%80%80%E4%BB%81%E7%BB%BC%E5%90%88.png" group-title="地方|山西",怀仁综合
 https://1yp7hc5p.live.sxmty.com/live/hls/bff8529922344209985b6e49baa9555a/efa2543628fc4a7ea93d3d6c975f77dc-1.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%B1%B1%E8%A5%BF%E5%BD%B1%E8%A7%86.png" group-title="地方|山西",山西影视
+http://www.zyxrmt.cn:8009/hls/21/index.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%B1%B1%E8%A5%BF%E6%96%87%E4%BD%93%E7%94%9F%E6%B4%BB.png" group-title="地方|山西",山西文体生活
+http://www.zyxrmt.cn:8009/hls/23/index.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%B1%B1%E8%A5%BF%E7%A4%BE%E4%BC%9A.png" group-title="地方|山西",山西社会
+http://www.zyxrmt.cn:8009/hls/22/index.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%B1%B1%E8%A5%BF%E7%BB%8F%E6%B5%8E.png" group-title="地方|山西",山西经济
+http://www.zyxrmt.cn:8009/hls/20/index.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%99%8B%E4%B8%AD%E5%85%AC%E5%85%B1%E9%A2%91%E9%81%93.png" group-title="地方|山西",晋中公共频道
+https://live.jztvnews.cn/lsdream/8i6Yd67/1000/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%99%8B%E4%B8%AD%E7%BB%BC%E5%90%88%E9%A2%91%E9%81%93.png" group-title="地方|山西",晋中综合频道
+https://live.jztvnews.cn/lsdream/40Xc057/1000/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%99%8B%E5%9F%8E%E5%85%AC%E5%85%B1.png" group-title="地方|山西",晋城公共
+http://live.jinnews.com.cn/ggpd/sd/live.m3u8?zshanxd
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%99%8B%E5%9F%8E%E6%96%B0%E9%97%BB.png" group-title="地方|山西",晋城新闻
+http://live.jinnews.com.cn/xwzh/sd/live.m3u8?zshanxd
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%B8%9C%E8%8E%9E%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88.png" group-title="地方|广东",东莞新闻综合
 https://stream.sun0769.com/dgrtv1/mp4tv1_800/index.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%B9%BF%E5%B7%9E%E6%96%B0%E9%97%BB.png" group-title="地方|广东",广州新闻
 http://tencentplay.gztv.com/live/xinwen.m3u8?txSecret=d2c2db0b598c02ec1b5623728434d367&txTime=18d57929bd3
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%B9%BF%E5%B7%9E%E7%BB%BC%E5%90%88.png" group-title="地方|广东",广州综合
 https://tencentplaybusiness.gztv.com/live/zonghes.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/-%E6%B1%95%E5%B0%BE%E7%BB%BC%E5%90%88.png" group-title="地方|广东",-汕尾综合
+https://iswtv.swrtv.com/live/xwzhpd.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/4K%E5%8D%97%E5%9B%BD%E9%83%BD%E5%B8%82.png" group-title="地方|广东",4K南国都市
+https://tencentplaywebsite.gztv.com/live/nanguodushi.m3u8?txSecret=daf0738d94787ac64d25644076012591&txTime=1956eaafce4
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%B8%9C%E8%8E%9E%E6%96%B0%E9%97%BB%E9%A2%91%E9%81%93.png" group-title="地方|广东",东莞新闻频道
+https://stream.sun0769.com/dgrtv1/mp4tv1_1500/index.m3u8?channel=1&t=1727365957&ttl=3600&key=427e13368d7e4211bb3f1f6432084b3f
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%8D%97%E5%9B%BD%E9%83%BD%E5%B8%824K%E8%B6%85%E9%AB%98%E6%B8%85.png" group-title="地方|广东",南国都市4K超高清
+http://tencentplay.gztv.com/live/nanguodushi.m3u8?txSecret=140110ae3d6c936a77f94c4f4d85b0d3&txTime=18d57929bd4
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%B9%BF%E5%B7%9E%E5%8D%97%E5%9B%BD%E9%83%BD%E5%B8%82.png" group-title="地方|广东",广州南国都市
+https://tencentplay.gztv.com/live/nanguodushi.m3u8?txSecret=550af55c0ea34ce492748481415b6dfa&txTime=1903e7b17de
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%B9%BF%E5%B7%9E%E5%8D%97%E5%9B%BD%E9%83%BD%E5%B8%82%E9%A2%91%E9%81%93.png" group-title="地方|广东",广州南国都市频道
+https://tencentplay.gztv.com/live/nanguodushi.m3u8?txSecret=7a9302751803950aa7bee6994f477b11&txTime=19182c0a3f6
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%B9%BF%E5%B7%9E%E7%94%B5%E8%A7%86%E5%8F%B0%E6%96%B0%E9%97%BB%E9%A2%91%E9%81%93.png" group-title="地方|广东",广州电视台新闻频道
+https://tencentplay.gztv.com/live/xinwen.m3u8?txSecret=0901a0ee80ee6b60f0731399e0de6c5d&txTime=191825f0639
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%B9%BF%E5%B7%9E%E7%94%B5%E8%A7%86%E5%8F%B0%E7%BB%BC%E5%90%88%E9%A2%91%E9%81%93.png" group-title="地方|广东",广州电视台综合频道
+https://tencentplay.gztv.com/live/zonghes.m3u8?txSecret=234cace79a853922dd89c29a3823c470&txTime=191825e8b1d
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%B9%BF%E5%B7%9E%E9%83%BD%E5%B8%82.png" group-title="地方|广东",广州都市
+https://tencentplay.gztv.com/live/nanguodushi.m3u8?txSecret=babbcbacdbcf13a3311a264e4dd66b8d&txTime=191b60b41a7
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%82%87%E5%BA%86%E7%BB%BC%E5%90%88.png" group-title="地方|广东",肇庆综合
+https://zqvlivestream.xjrb.com/zqLiveSlow/209.m3u8
+#EXTINF:-1 tvg-logo="" group-title="地方|广东",广东影视
+http://hongzhijiaoyu.net:8188/udp/239.77.0.217:5146
+#EXTINF:-1 tvg-logo="" group-title="地方|广东",广东珠江
+http://hongzhijiaoyu.net:8188/udp/239.77.0.1:5146
+#EXTINF:-1 tvg-logo="" group-title="地方|广东",潮州综合
+http://hongzhijiaoyu.net:8188/udp/239.253.43.70:5146
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%8D%97%E5%AE%81%E9%83%BD%E5%B8%82%E7%94%9F%E6%B4%BB.png" group-title="地方|广西",南宁都市生活
 http://615bbf179ba53515dccad7b1da5d1ad9.livehwc3.cn/hls.nntv.cn/nnlive/WLSH_24.m3u8?sub_m3u8=true&edge_slice=true&user_session_id=2598844eaee8a4265e706fc14b3fc11d
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%B9%BF%E8%A5%BF%E5%9B%BD%E9%99%85.png" group-title="地方|广西",广西国际
 https://hlscdn.liangtv.cn/live/0234c48e0bc24fe1b41b9999a253e581/1075ee38e04f490690f6a36a16e09c79.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%9D%A5%E5%AE%BE%E7%BB%BC%E5%90%88.png" group-title="地方|广西",来宾综合
 http://zb.gxlbamc.com:1935/live/lbzh.stream/playlist.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%8D%97%E5%AE%81%E5%BD%B1%E8%A7%86%E5%A8%B1%E4%B9%90%E9%A2%91%E9%81%93.png" group-title="地方|广西",南宁影视娱乐频道
+https://hls.nntv.cn/nnlive/YSYL_244.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%8D%97%E5%AE%81%E6%96%87%E6%97%85.png" group-title="地方|广西",南宁文旅
+http://hls.nntv.cn/nnlive/WLSH_24.m3u8
+https://hls.nntv.cn/nnlive/WLSH_24.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%8D%97%E5%AE%81%E6%96%B0%E9%97%BBHD.png" group-title="地方|广西",南宁新闻HD
+https://hls.nntv.cn/nnlive/XWZH_24.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%8D%97%E5%AE%81%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88%E9%A2%91%E9%81%93.png" group-title="地方|广西",南宁新闻综合频道
+http://hls.nntv.cn/nnlive/XWZH_24.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%B9%BF%E8%A5%BF%E4%B9%90%E6%80%9D%E8%B4%AD%E9%A2%91%E9%81%93.png" group-title="地方|广西",广西乐思购频道
+https://hlscdn.liangtv.cn/live/2cb851292fd14014a6558343872899e6/0820054f3fcc4ee5b4d17198bd7eddd6.m3u8
+https://hlscdn.liangtv.cn/live/2cb851292fd14014a6558343872899e6/0820054f3fcc4ee5b4d17198bd7eddd6-1.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%B9%BF%E8%A5%BF%E5%9B%BD%E9%99%85%E9%A2%91%E9%81%93.png" group-title="地方|广西",广西国际频道
+https://hlscdn.liangtv.cn/live/0234c48e0bc24fe1b41b9999a253e581/1075ee38e04f490690f6a36a16e09c79.m3u8
+https://hlscdn.liangtv.cn/live/0234c48e0bc24fe1b41b9999a253e581/1075ee38e04f490690f6a36a16e09c79-1.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%B9%BF%E8%A5%BF%E5%BD%B1%E8%A7%86%E9%A2%91%E9%81%93.png" group-title="地方|广西",广西影视频道
+http://221.7.175.154:8445/tsfile/live/1024_1.m3u8?key=txiptv&playlive=1&authid=0
+https://hlscdn.liangtv.cn/live/a84182dabc5147afbd3d90ddbb5a9404/d097f6c24c53463e897de496b32c7d2b.m3u8
+http://198.204.228.26/live/gxys.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%A2%A7%E5%B7%9E%E6%96%B0%E9%97%BB.png" group-title="地方|广西",梧州新闻
+http://live.wuzhourm.cn:80/xwzh/index.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%A2%A7%E5%B7%9E%E7%94%9F%E6%B4%BB.png" group-title="地方|广西",梧州生活
+http://live.wuzhourm.cn:80/jysh/index.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%85%B5%E5%9B%A2%E4%BA%94%E5%B8%88%E5%8F%8C%E6%B2%B3%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88.png" group-title="地方|新疆",兵团五师双河新闻综合
 http://liveout.btzx.com.cn/62ds9e/4nxdih.m3u8?fbl=
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%85%B5%E5%9B%A2%E5%85%AB%E5%B8%88%E7%9F%B3%E6%B2%B3%E5%AD%90%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88.png" group-title="地方|新疆",兵团八师石河子新闻综合
@@ -566,6 +753,28 @@ https://live-auth.51kandianshi.com/szgd/csztv5.m3u8
 https://live-auth.51kandianshi.com/szgd/csztv2.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%95%87%E6%B1%9F%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88.png" group-title="地方|江苏",镇江新闻综合
 http://cm-wshls.homecdn.com/live/2aa50.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%BC%A0%E5%AE%B6%E6%B8%AF%E6%B0%91%E7%94%9F.png" group-title="地方|江苏",张家港民生
+http://3gvod.zjgonline.com.cn:1935/live/_definst_/shehuishenghuo_app/chunklist.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%97%A0%E9%94%A1%E7%A7%BB%E5%8A%A8.png" group-title="地方|江苏",无锡移动
+http://m.m3u8.wifiwx.com/live/wifiwx-494.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%8B%8F%E5%B7%9E%E5%A8%B1%E4%B9%90.png" group-title="地方|江苏",苏州娱乐
+https://live-auth.51kandianshi.com/szgd/csztv4.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%8B%8F%E5%B7%9E%E7%94%9F%E6%B4%BB.png" group-title="地方|江苏",苏州生活
+https://live-auth.51kandianshi.com/szgd/csztv3.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%8B%8F%E5%B7%9E%E7%BB%8F%E6%B5%8E.png" group-title="地方|江苏",苏州经济
+https://live-auth.51kandianshi.com/szgd/csztv2.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%8B%8F%E5%B7%9E%E7%BB%BC%E5%90%88.png" group-title="地方|江苏",苏州综合
+https://live-auth.51kandianshi.com/szgd/csztv1.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%8B%8F%E5%B7%9E%E8%B5%84%E8%AE%AF.png" group-title="地方|江苏",苏州资讯
+https://live-auth.51kandianshi.com/szgd/csztv5.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%95%87%E6%B1%9F1%E5%A5%97.png" group-title="地方|江苏",镇江1套
+http://zjtv-wshls.homecdn.com/live/2aa50.m3u8?wsSession=6db346fad039327b1223d983-171280258830822&wsIPSercert=0f540f265a90d9637de4bfc98dba8554
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%95%87%E6%B1%9F2%E5%A5%97.png" group-title="地方|江苏",镇江2套
+http://zjtv-wshls.homecdn.com/live/2aa16.m3u8?wsSession=7525bc2371fef9193fbdbeb8-171280267129975&wsIPSercert=0f540f265a90d9637de4bfc98dba8554
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%95%87%E6%B1%9F%E6%B0%91%E7%94%9F.png" group-title="地方|江苏",镇江民生
+http://zjtv-wshls.homecdn.com/live/2aa16.m3u8?wsSession=25eac7fcbe9d822bf028ffc8-170493717234726&wsIPSercert=f56bd6194d219a5172dbed60eca6e9b0
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%95%87%E6%B1%9F%E7%BB%BC%E5%90%88.png" group-title="地方|江苏",镇江综合
+http://zjtv-wshls.homecdn.com/live/2aa50.m3u8?wsSession=a263bdc5a26cd01b57a80359-170493712215358&wsIPSercert=f56bd6194d219a5172dbed60eca6e9b0
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%BB%BB%E4%B8%98%E7%BB%BC%E5%90%88.png" group-title="地方|河北",任丘综合
 https://jwcdnqx.hebyun.com.cn/live/rqtv1/1500k/tzwj_video.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%85%B4%E9%9A%86%E7%BB%BC%E5%90%88.png" group-title="地方|河北",兴隆综合
@@ -586,12 +795,53 @@ https://jwplay.hebyun.com.cn:443/live/xtsrmtzs/1500k/tzwj_video.m3u8
 https://jwcdnqx.hebyun.com.cn/live/hdgg/1500k/tzwj_video.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%82%AF%E9%83%B8%E6%96%B0%E9%97%BB.png" group-title="地方|河北",邯郸新闻
 https://jwcdnqx.hebyun.com.cn/live/hdxwzh/1500k/tzwj_video.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B2%B3%E5%8C%974K.png" group-title="地方|河北",河北4K
+https://event.pull.hebtv.com:443/live/live101.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B2%B3%E5%8C%97%E4%B8%89%E5%86%9C.png" group-title="地方|河北",河北三农
+http://tv.pull.hebtv.com/jishi/nongminpindao.m3u8?t=1893427200&k=f07ae1d5be12d118d136be90e032bfce
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B2%B3%E5%8C%97%E4%B8%89%E6%B0%91.png" group-title="地方|河北",河北三民
+http://tv.pull.hebtv.com:80/jishi/nongminpindao.m3u8?t=1893427200&k=f07ae1d5be12d118d136be90e032bfce
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B2%B3%E5%8C%97%E5%B0%91%E5%84%BF.png" group-title="地方|河北",河北少儿
+http://tv.pull.hebtv.com:80/jishi/shaoerkejiao.m3u8?t=1893427200&k=d4a455b288ebbc0f53903f4750372b0f
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B2%B3%E5%8C%97%E5%B0%91%E5%84%BF%E7%A7%91%E6%95%99.png" group-title="地方|河北",河北少儿科教
+http://tv.pull.hebtv.com/jishi/shaoerkejiao.m3u8?t=1893427200&k=d4a455b288ebbc0f53903f4750372b0f
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B2%B3%E5%8C%97%E5%BD%B1%E8%A7%86.png" group-title="地方|河北",河北影视
+http://tv.pull.hebtv.com/jishi/yingshijupindao.m3u8?t=1893427200&k=2bbbb53c494c02c044ed8805c541df4e
+http://tv.pull.hebtv.com:80/jishi/yingshijupindao.m3u8?t=1893427200&k=2bbbb53c494c02c044ed8805c541df4e
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B2%B3%E5%8C%97%E7%BB%8F%E6%B5%8E.png" group-title="地方|河北",河北经济
+http://tv.pull.hebtv.com:80/jishi/jingjishenghuo.m3u8?t=1893427200&k=ad907331c90d847d7e7ae51764d8a09a
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B2%B3%E5%8C%97%E7%BB%8F%E6%B5%8E%E7%94%9F%E6%B4%BB.png" group-title="地方|河北",河北经济生活
+http://tv.pull.hebtv.com/jishi/jingjishenghuo.m3u8?t=1893427200&k=ad907331c90d847d7e7ae51764d8a09a
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%A1%A1%E6%B0%B4%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88.png" group-title="地方|河北",衡水新闻综合
+https://tvfile.hscmw.cn:443/live/hshstv1.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%A1%A1%E6%B0%B4%E7%BB%8F%E6%B5%8E%E7%A7%91%E6%95%99.png" group-title="地方|河北",衡水经济科教
+https://tvfile.hscmw.cn:443/live/hshstv2.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%82%AF%E9%83%B8%E7%A7%91%E6%8A%80.png" group-title="地方|河北",邯郸科技
+http://jwcdnqx.hebyun.com.cn/live/hdkj/1500k/tzwj_video.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%82%AF%E9%83%B8%E7%A7%91%E6%8A%80%E6%95%99%E8%82%B2.png" group-title="地方|河北",邯郸科技教育
+https://jwcdnqx.hebyun.com.cn/live/hdkj/1500k/tzwj_video.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%96%B0%E9%87%8E%E7%BB%BC%E5%90%88.png" group-title="地方|河南",新野综合
 http://tvpull.dxhmt.cn:9081/tv/11329-1.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B0%B8%E5%9F%8E%E7%BB%BC%E5%90%88.png" group-title="地方|河南",永城综合
 http://tvpull.dxhmt.cn:9081/tv/11481-1.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%8D%A5%E9%98%B3%E7%BB%BC%E5%90%88.png" group-title="地方|河南",荥阳综合
 http://tvpull.dxhmt.cn:9081/tv/10182-1.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%BF%A1%E9%98%B3%E6%96%87%E6%97%85.png" group-title="地方|河南",信阳文旅
+https://rtmp.xytv.cn/live/118cfcf8c6df.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%BF%A1%E9%98%B3%E6%96%B0%E9%97%BB.png" group-title="地方|河南",信阳新闻
+https://rtmp.xytv.cn/live/514f8a62d467.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%BF%A1%E9%98%B3%E7%BB%BC%E5%90%88.png" group-title="地方|河南",信阳综合
+http://push.xytv.cn:80/live/871627674812443875/index.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E7%84%A6%E4%BD%9C%E5%85%AC%E5%85%B1.png" group-title="地方|河南",焦作公共
+http://zhpull.dxhmt.cn/jiaozuo/29b65b69130c4ef1a3283cc7b913da05/playlist.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E7%84%A6%E4%BD%9C%E7%BB%BC%E5%90%88.png" group-title="地方|河南",焦作综合
+http://zhpull.dxhmt.cn/jiaozuo/b75a92c9503e47cf9e89f7ff247b65f2/playlist.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%A9%BB%E9%A9%AC%E5%BA%97%E5%85%AC%E5%85%B1.png" group-title="地方|河南",驻马店公共
+https://p2hs.vzan.com/slowlive/692736859757132846/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%A9%BB%E9%A9%AC%E5%BA%97%E7%A7%91%E6%95%99.png" group-title="地方|河南",驻马店科教
+https://p2hs.vzan.com/slowlive/321018633543177423/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%A9%BB%E9%A9%AC%E5%BA%97%E7%BB%BC%E5%90%88.png" group-title="地方|河南",驻马店综合
+https://p2hs.vzan.com/slowlive/856224149274600377/live.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%B8%8A%E8%99%9E%E6%96%87%E5%8C%96%E5%BD%B1%E9%99%A2.png" group-title="地方|浙江",上虞文化影院
 http://l.cztvcloud.com/channels/lantian/SXshangyu2/720p.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%B8%8A%E8%99%9E%E6%96%B0%E5%95%86%E9%83%BD.png" group-title="地方|浙江",上虞新商都
@@ -700,6 +950,85 @@ http://l.cztvcloud.com/channels/lantian/SXlongquan1/720p.m3u8
 http://l.cztvcloud.com/channels/lantian/SXlongyou1/720p.m3u8?zzhed
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%BE%99%E6%B8%B8%E7%94%9F%E6%B4%BB%E5%A8%B1%E4%B9%90.png" group-title="地方|浙江",龙游生活娱乐
 https://l.cztvcloud.com/channels/lantian/SXlongyou2/720p.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%B8%8A%E8%99%9E%E6%96%87%E5%8C%96%E5%BD%B1%E8%A7%86%E9%A2%91%E9%81%93.png" group-title="地方|浙江",上虞文化影视频道
+http://l.cztvcloud.com/channels/lantian/SXshangyu2/720p.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%B8%B4%E5%B9%B3%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88%E9%A2%91%E9%81%93.png" group-title="地方|浙江",临平新闻综合频道
+http://l.cztvcloud.com/channels/lantian/SXyuhang2/720p.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%B8%BD%E6%B0%B4%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88%E9%A2%91%E9%81%93.png" group-title="地方|浙江",丽水新闻综合频道
+https://ali-xwl.cztv.com:443/live/lishuids.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%B8%BD%E6%B0%B4%E9%81%82%E6%98%8C%E7%BB%BC%E5%90%88.png" group-title="地方|浙江",丽水遂昌综合
+http://l.cztvcloud.com/channels/lantian/SXsuichang1/720p.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%98%89%E5%85%B4%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88%E9%A2%91%E9%81%93.png" group-title="地方|浙江",嘉兴新闻综合频道
+https://ali-xwl.cztv.com:443/live/jiaxingds.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%AE%81%E6%B3%A2%E4%BD%99%E5%A7%9A%E7%94%9F%E6%B4%BB.png" group-title="地方|浙江",宁波余姚生活
+http://l.cztvcloud.com/channels/lantian/SXyuyao2/720p.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%AE%81%E6%B3%A2%E4%BD%99%E5%A7%9A%E7%BB%BC%E5%90%88.png" group-title="地方|浙江",宁波余姚综合
+http://l.cztvcloud.com/channels/lantian/SXyuyao1/720p.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%AE%81%E6%B3%A2%E8%B1%A1%E5%B1%B1%E7%BB%BC%E5%90%88.png" group-title="地方|浙江",宁波象山综合
+http://l.cztvcloud.com/channels/lantian/SXxiangshan1/720p.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%9D%AD%E5%B7%9E%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88.png" group-title="地方|浙江",杭州新闻综合
+https://ali-xwl.cztv.com:443/live/hangzhouds.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%9D%AD%E5%B7%9E%E8%90%A7%E5%B1%B1%E7%BB%BC%E5%90%88.png" group-title="地方|浙江",杭州萧山综合
+http://l.cztvcloud.com/channels/lantian/SXxiaoshan3/720p.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B5%99%E6%B1%9F%E4%B9%8B%E6%B1%9F%E7%BA%AA%E5%BD%95.png" group-title="地方|浙江",浙江之江纪录
+https://ali-xwl.cztv.com/live/channel121080Plxw.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B5%99%E6%B1%9F%E5%9B%BD%E9%99%85%E9%A2%91%E9%81%93.png" group-title="地方|浙江",浙江国际频道
+http://ali-m-l.cztv.com/channels/lantian/channel010/1080p.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B5%99%E6%B1%9F%E6%95%99%E7%A7%91%E5%BD%B1%E9%99%A2.png" group-title="地方|浙江",浙江教科影院
+http://ali-m-l.cztv.com/channels/lantian/channel004/1080p.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B5%99%E6%B1%9F%E6%95%99%E8%82%B2.png" group-title="地方|浙江",浙江教育
+http://ali-vl.cztv.com/channels/lantian/channel004/360p.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B5%99%E6%B1%9F%E6%95%B0%E7%A0%81%E6%97%B6%E4%BB%A3.png" group-title="地方|浙江",浙江数码时代
+https://ali-m-l.cztv.com/channels/lantian/channel012/1080p.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B5%99%E6%B1%9F%E6%96%B0%E9%97%BB.png" group-title="地方|浙江",浙江新闻
+http://ali-m-l.cztv.com/channels/lantian/channel007/1080p.m3u8?zzhed
+http://ali-vl.cztv.com/channels/lantian/channel007/360p.m3u8
+http://ali-m-l.cztv.com/channels/lantian/channel07/720p.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B5%99%E6%B1%9F%E6%96%B0%E9%97%BB%E9%A2%91%E9%81%93.png" group-title="地方|浙江",浙江新闻频道
+http://ali-m-l.cztv.com/channels/lantian/channel007/1080p.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B5%99%E6%B1%9F%E7%94%9F%E6%B4%BB.png" group-title="地方|浙江",浙江生活
+https://ali-m-l.cztv.com/channels/lantian/channel003/1080p.m3u8
+http://ali-m-l.cztv.com/channels/lantian/channel03/720p.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B8%A9%E5%B7%9E.png" group-title="地方|浙江",温州
+https://l.cztvcloud.com/channels/lantian/sxchannel03/1080p.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B8%A9%E5%B7%9E%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88%E9%A2%91%E9%81%93.png" group-title="地方|浙江",温州新闻综合频道
+https://ali-xwl.cztv.com:443/live/wenzhouds.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B9%96%E5%B7%9E%E5%85%AC%E5%85%B1%E6%B0%91%E7%94%9F%E9%A2%91%E9%81%93.png" group-title="地方|浙江",湖州公共民生频道
+http://hzcm-live.media.hugd.com/1e6b554b9ab74513958c0e1ffe664d22/9acaa7634309494cb29a85eb12136607.m3u8?auth_key=2272900830-9a2389b8bf4e49d580d4ad807423d326-0-ea78a5c7a678c436263582d368f5009e
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B9%96%E5%B7%9E%E6%96%87%E5%8C%96.png" group-title="地方|浙江",湖州文化
+https://hzcm-live.media.hugd.com/613c47f0ab0d4eaa98b21378d0db6ded/0051d31c9dd543a7825eea4e49675b2a.m3u8?auth_key=2277598059-0a5ebfa1c0dc4671b42a60810fc37039-0-fa625b7d1feab612062453c12e3c8887
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B9%96%E5%B7%9E%E6%96%87%E5%8C%96%E5%A8%B1%E4%B9%90%E9%A2%91%E9%81%93.png" group-title="地方|浙江",湖州文化娱乐频道
+http://hzcm-live.media.hugd.com/613c47f0ab0d4eaa98b21378d0db6ded/0051d31c9dd543a7825eea4e49675b2a.m3u8?auth_key=2277598059-0a5ebfa1c0dc4671b42a60810fc37039-0-fa625b7d1feab612062453c12e3c8887
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B9%96%E5%B7%9E%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88%E9%A2%91%E9%81%93.png" group-title="地方|浙江",湖州新闻综合频道
+http://hzcm-live.media.hugd.com/3f5fa7d64c7c46a38c6bd8ad35e836cc/65128273761b4731ae53729ea6dcf932.m3u8?auth_key=2277598215-9d21c15111244bea8d298c361d31a72e-0-d031198f58d44b0e91ba2e3f3b188865
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E7%91%9E%E5%AE%89.png" group-title="地方|浙江",瑞安
+http://play-sh-21.quklive.com/live/1681269183807252.m3u8?auth_key=2033114999-67ff99bfbe1b4577b013750618ffce6b-0-454401c27452e83159ca9466ef742db2
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E7%BB%8D%E5%85%B4%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88.png" group-title="地方|浙江",绍兴新闻综合
+http://live.shaoxing.com.cn/video/s10001-sxtv1/index.m3u8?zzhed
+http://live.shaoxing.com.cn/video/s10001-sxhb/index.m3u8?zzhed
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E7%BB%8D%E5%85%B4%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88%E9%A2%91%E9%81%93.png" group-title="地方|浙江",绍兴新闻综合频道
+http://live.shaoxing.com.cn/video/s10001-sxtv1/index.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E7%BB%8D%E5%85%B4%E7%94%B5%E8%A7%86%E5%8F%B0%E5%85%AC%E5%85%B1%E9%A2%91%E9%81%93.png" group-title="地方|浙江",绍兴电视台公共频道
+http://live.shaoxing.com.cn/video/s10001-sxtv2/index.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%88%9F%E5%B1%B1%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88%E9%A2%91%E9%81%93.png" group-title="地方|浙江",舟山新闻综合频道
+https://ali-xwl.cztv.com:443/live/zhoushands.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%90%A7%E5%B1%B1%E7%94%9F%E6%B4%BB%E9%A2%91%E9%81%93.png" group-title="地方|浙江",萧山生活频道
+http://l.cztvcloud.com/channels/lantian/SXxiaoshan2/720p.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%90%A7%E5%B1%B1%E7%94%B5%E8%A7%86%E5%8F%B0.png" group-title="地方|浙江",萧山电视台
+https://l.cztvcloud.com/channels/lantian/SXxiaoshan2/720p.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%90%A7%E5%B1%B1%E7%BB%BC%E5%90%88%E9%A2%91%E9%81%93.png" group-title="地方|浙江",萧山综合频道
+http://l.cztvcloud.com/channels/lantian/SXxiaoshan1/720p.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%A1%A2%E5%B7%9E%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88%E9%A2%91%E9%81%93.png" group-title="地方|浙江",衢州新闻综合频道
+https://ali-xwl.cztv.com:443/live/quzhouds.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%A1%A2%E5%B7%9E%E8%A1%A2%E6%B1%9F%E7%BB%BC%E5%90%88.png" group-title="地方|浙江",衢州衢江综合
+http://l.cztvcloud.com/channels/lantian/SXqujiang1/720p.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%A1%A2%E5%B7%9E%E9%BE%99%E6%B8%B8%E7%94%9F%E6%B4%BB.png" group-title="地方|浙江",衢州龙游生活
+https://l.cztvcloud.com/channels/lantian/SXlongyou2/720p.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%AF%B8%E6%9A%A8%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88.png" group-title="地方|浙江",诸暨新闻综合
+https://l.cztvcloud.com/channels/lantian/SXzhuji3/720p.m3u8
+http://l.cztvcloud.com/channels/lantian/SXzhuji3/720p.m3u8?zzhed
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%87%91%E5%8D%8E%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88%E9%A2%91%E9%81%93.png" group-title="地方|浙江",金华新闻综合频道
+https://ali-xwl.cztv.com:443/live/jinhuads.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%98%89%E5%B3%AA%E5%85%B3%E7%BB%BC%E5%90%88.png" group-title="地方|甘肃",嘉峪关综合
 http://play.kankanlive.com/live/1720583434627241.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%A4%A9%E7%A5%9D%E7%BB%BC%E5%90%88.png" group-title="地方|甘肃",天祝综合
@@ -712,8 +1041,29 @@ https://play.kankanlive.com/live/1652755738635915.m3u8
 http://play.kankanlive.com/live/1720408089419110.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%A5%BF%E5%B3%B0%E7%BB%BC%E5%90%88.png" group-title="地方|甘肃",西峰综合
 https://play.kankanlive.com/live/1683944827526991.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%85%B0%E5%B7%9E%E6%96%87%E6%97%85.png" group-title="地方|甘肃",兰州文旅
+https://liveplus.lzr.com.cn/wlpd/HD/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%85%B0%E5%B7%9E%E6%96%B0%E9%97%BB.png" group-title="地方|甘肃",兰州新闻
+https://liveplus.lzr.com.cn/xwzh/HD/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%A4%A9%E6%B0%B4%E6%96%87%E6%97%85.png" group-title="地方|甘肃",天水文旅
+https://play.kankanlive.com/live/1728352652939293.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%B9%B3%E5%87%89%E7%BB%BC%E5%90%88.png" group-title="地方|甘肃",平凉综合
+https://play.kankanlive.com/live/1694661314645984.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%BC%A0%E6%8E%96%E5%86%9C%E4%B8%9A%E6%97%85%E6%B8%B8.png" group-title="地方|甘肃",张掖农业旅游
+https://play.kankanlive.com/live/1720583009200246.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%BC%A0%E6%8E%96%E5%86%9C%E6%97%85.png" group-title="地方|甘肃",张掖农旅
+http://play.kankanlive.com/live/1720583009200246.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%BA%91%E9%9C%84%E7%BB%BC%E5%90%88.png" group-title="地方|福建",云霄综合
 https://live.zzyxxw.com:2443/live/xwzh.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E7%A6%8F%E5%B7%9E%E5%B0%91%E5%84%BF.png" group-title="地方|福建",福州少儿
+http://live.zohi.tv/video/s10001-fztv-4/index.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E7%A6%8F%E5%B7%9E%E6%96%B0%E9%97%BB.png" group-title="地方|福建",福州新闻
+http://live.zohi.tv/video/s10001-fztv-1/index.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E7%A6%8F%E5%B7%9E%E7%94%9F%E6%B4%BB.png" group-title="地方|福建",福州生活
+http://live.zohi.tv:80/video/s10001-fztv-3/index.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E7%A6%8F%E5%B7%9E%E7%94%B5%E8%A7%86%E5%8F%B0.png" group-title="地方|福建",福州电视台
+http://live.zohi.tv/video/s10001-fztv-1/index.m3u8
+http://live.zohi.tv/video/s10001-fztv-4/index.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%A5%BF%E5%AE%81%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88.png" group-title="地方|青海",西宁新闻综合
 https://liveout.xntv.tv/a65jur/96iln2.m3u8?zqinghd
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%B8%83%E5%8F%B0%E6%B2%B3%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88.png" group-title="地方|黑龙江",七台河新闻综合
@@ -729,6 +1079,84 @@ http://stream.hrbtv.net/zxpd/sd/live.m3u8?zheild
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E7%94%98%E5%8D%97%E5%8E%BF%E7%BB%BC%E5%90%88.png" group-title="地方|黑龙江",甘南县综合
 https://stream.hrbtv.net/zxpd/sd/live.m3u8
 
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%93%88%E5%B0%94%E6%BB%A8.png" group-title="地方|黑龙江",哈尔滨
+https://stream.hrbtv.net/xwzh/playlist.m3u8?_upt=ef41dd531755913594
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%93%88%E5%B0%94%E6%BB%A8%E5%A8%B1%E4%B9%90%E9%A2%91%E9%81%93.png" group-title="地方|黑龙江",哈尔滨娱乐频道
+http://stream.hrbtv.net/ylpd/sd/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%93%88%E5%B0%94%E6%BB%A8%E5%BD%B1%E8%A7%86%E9%A2%91%E9%81%93.png" group-title="地方|黑龙江",哈尔滨影视频道
+http://stream.hrbtv.net/yspd/sd/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%93%88%E5%B0%94%E6%BB%A8%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88%E9%A2%91%E9%81%93.png" group-title="地方|黑龙江",哈尔滨新闻综合频道
+http://stream.hrbtv.net/xwzh/sd/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%93%88%E5%B0%94%E6%BB%A8%E7%94%9F%E6%B4%BB%E9%A2%91%E9%81%93.png" group-title="地方|黑龙江",哈尔滨生活频道
+http://stream.hrbtv.net/shpd/sd/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%AE%9C%E6%98%8C%E6%97%85%E6%B8%B8%E7%94%9F%E6%B4%BB.png" group-title="地方|湖北",宜昌旅游生活
+http://liveplay.ycrmt.cn/sxgd/lysh.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%AE%9C%E6%98%8C%E7%BB%BC%E5%90%88.png" group-title="地方|湖北",宜昌综合
+http://liveplay.ycrmt.cn/sxgd/zhpd.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%81%A9%E6%96%BD%E6%96%87%E6%97%85.png" group-title="地方|湖北",恩施文旅
+https://46240.hlsplay.aodianyun.com/tv_radio_46240/tv_channel_1811.m3u8?auth_key=4857760464-0-0-ecabcbf26d39dc20cde584db2fa2a053&extra_key=D1dJezG95YTkYytoe8tr2Qhf-jhFFJmJpij9JNzLnfjYgxE5Q69rjZT1b2VrOxeb2zvhRo107e0Ze_h5agVjcLhNxl4RzjBShtdz-pQKUqaNbHnJMUJaS637QCoHNkKlJAb5i0lkR8MlxmIB6LIGojFm8kqvpZp_pI7SG10olDg
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%8D%86%E9%97%A8%E5%85%AC%E5%85%B1%E9%A2%91%E9%81%93.png" group-title="地方|湖北",荆门公共频道
+http://stream.jmtv.com.cn/ngpd/sd/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%8D%86%E9%97%A8%E6%95%99%E8%82%B2%E9%A2%91%E9%81%93.png" group-title="地方|湖北",荆门教育频道
+http://stream.jmtv.com.cn/ggsh/sd/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%8D%86%E9%97%A8%E6%96%B0%E9%97%BB.png" group-title="地方|湖北",荆门新闻
+http://stream.jmtv.com.cn/xwzh/sd/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%9A%8F%E5%B7%9E%E5%86%9C%E6%9D%91.png" group-title="地方|湖北",随州农村
+http://34766.hlsplay.aodianyun.com/guangdianyun_34766/tv_channel_305.m3u8?auth_key=3302215637-0-0-ced6f406c4ff6e16edb0959f7d6600c5&extra_key=Z7grDZO4e_1OJTbTzz9CB1XhDyBay1lf_GPwKh_Q1ye7qTAt80lk4bAnyqM1YtS7-cCnEE600CDUMfLyba0O3pOROiZm7BHYTGFQuWxWiS176QsQu9OY_VTcvIkwzij3U_hgBqEW2Ko-M2oKgnFWVKgLft8SROIMGz1ZpWAPorQ
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%BB%84%E7%9F%B3%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88.png" group-title="地方|湖北",黄石新闻综合
+http://huangshifb-live21.cjyun.org/10200/s10200-huangshitv01.m3u8?auth_key=1798732799-ced13be0a8ae11efa7dfa7dfd677b8f3-0-881db406245fb25ab51e962f0b5b23a1
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%B9%8C%E6%B5%B7.png" group-title="地方|内蒙古",乌海
+http://play1-qk.nmtv.cn/live/1735546358166026.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%B9%8C%E6%B5%B7%E9%83%BD%E5%B8%82.png" group-title="地方|内蒙古",乌海都市
+http://live.wuhainews.org.cn/dssh/sd/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%8C%85%E5%A4%B4.png" group-title="地方|内蒙古",包头
+http://play1-qk.nmtv.cn/live/1735546150395017.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%91%BC%E4%BC%A6%E8%B4%9D%E5%B0%94.png" group-title="地方|内蒙古",呼伦贝尔
+http://play1-qk.nmtv.cn/live/1735546791130040.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E8%B5%A4%E5%B3%B0.png" group-title="地方|内蒙古",赤峰
+http://play1-qk.nmtv.cn/live/1735546697341033.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%80%9A%E8%BE%BD.png" group-title="地方|内蒙古",通辽
+http://play1-qk.nmtv.cn/live/1735546745882037.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%84%82%E5%B0%94%E5%A4%9A%E6%96%AF.png" group-title="地方|内蒙古",鄂尔多斯
+http://play1-qk.nmtv.cn/live/1735546299241021.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%B8%8A%E9%A5%B6%E6%96%B0%E9%97%BB%E7%BB%BC%E5%90%88%E9%A2%91%E9%81%93.png" group-title="地方|江西",上饶新闻综合频道
+http://hls.quklive.com/live/play-sh-21.quklive.com/1758679893354090.m3u8?auth_key=2079617060-d88f59f738b64d69b58ac542b98edc52-0-af8b48e2d891ba488c9878f25460e7e5
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E4%B8%8A%E9%A5%B6%E7%BB%8F%E6%B5%8E%E6%97%85%E6%B8%B8%E9%A2%91%E9%81%93.png" group-title="地方|江西",上饶经济旅游频道
+http://hls.quklive.com/live/play-sh-21.quklive.com/1758679936307088.m3u8?auth_key=2079617536-ebdadda3459e4ffbad4899a77d78551c-0-e123b1d1dd2ccc62a65941dda465eb1f
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%90%89%E5%AE%89%E5%85%AC%E5%85%B1%E9%A2%91%E9%81%93.png" group-title="地方|江西",吉安公共频道
+https://play.jarmt.cn/live/b7431049d491429db72abcad0422f98c.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%AE%9C%E6%98%A5%E5%85%AC%E5%85%B1.png" group-title="地方|江西",宜春公共
+http://liveds-yc.newsyc.com/two/sd/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%AE%9C%E6%98%A5%E7%BB%BC%E5%90%88.png" group-title="地方|江西",宜春综合
+http://liveds-yc.newsyc.com/wetef/sd/live.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%95%86%E6%B4%9B.png" group-title="地方|陕西",商洛
+https://player4.juyun.tv/camera/171844138.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%A6%86%E6%9E%97%E5%85%AC%E5%85%B1%E9%A2%91%E9%81%93.png" group-title="地方|陕西",榆林公共频道
+https://hplayer1.juyun.tv/camera/186022194.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%A6%86%E6%9E%97%E7%BB%BC%E5%90%88%E9%A2%91%E9%81%93.png" group-title="地方|陕西",榆林综合频道
+https://hplayer1.juyun.tv/camera/186023110.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%99%95%E8%A5%BF2.png" group-title="地方|陕西",陕西2
+http://gxlive.snrtv.com/sx2-SD.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B9%96%E5%8D%97%E5%9B%BD%E9%99%85.png" group-title="地方|湖南",湖南国际
+https://phoneal.qing.mgtv.com/nn_live/nn_x64/Y2RuZXhfaWQ9YWxfaGxzX2xkdnQmZT02OTE0NjA0JnY9MSZpZD1ITldTWkdTVCZzPTcwN2RiYTc2YzJjNmJmMTQ4MmUyZGYzOWU2NWM3YWFi/HNGJMPP360.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%95%BF%E6%B2%99%E6%94%BF%E6%B3%95.png" group-title="地方|湖南",长沙政法
+https://phoneal.qing.mgtv.com/nn_live/nn_x64/Y2RuZXhfaWQ9YWxfaGxzX2xkdnQmZT02OTE0NjA0JnY9MSZpZD1ITldTWkdTVCZzPTcwN2RiYTc2YzJjNmJmMTQ4MmUyZGYzOWU2NWM3YWFi/CSZFMPP360.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%95%BF%E6%B2%99%E6%96%B0%E9%97%BB.png" group-title="地方|湖南",长沙新闻
+https://phoneal.qing.mgtv.com/nn_live/nn_x64/Y2RuZXhfaWQ9YWxfaGxzX2xkdnQmZT02OTE0NjA0JnY9MSZpZD1ITldTWkdTVCZzPTcwN2RiYTc2YzJjNmJmMTQ4MmUyZGYzOWU2NWM3YWFi/CSXWMPP360.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E5%AE%9E%E6%97%B6%E6%B5%B7%E5%8D%97.png" group-title="地方|海南",实时海南
+https://livecdn.hnntv.cn/live/hnntv_lkmzb.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B5%B7%E5%8F%A3-2.png" group-title="地方|海南",海口-2
+https://live2.hkbtv.cn/live/tv2502.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%94%A6%E5%B7%9E.png" group-title="地方|辽宁",锦州
+https://srs.beijihainews.com.cn/video/jinzhou1/index.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%94%A6%E5%B7%9E%E6%95%99%E8%82%B2.png" group-title="地方|辽宁",锦州教育
+https://srs.beijihainews.com.cn/video/jinzhou2/index.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%87%91%E5%B1%B1%E7%94%B5%E8%A7%86%E5%8F%B0.png" group-title="地方|上海",金山电视台
+http://pili-live-hls.wdit.com.cn/wditlive/8818dfe5f4df45ba9a3f32964d172fb2b6d3.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E9%A1%BA%E4%B9%89.png" group-title="地方|北京",顺义
+http://livebjsy.chinamcache.com/live/zb01.m3u8
+#EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/%E6%B0%B8%E5%B7%9D%E7%BB%BC%E5%90%88.png" group-title="地方|重庆",永川综合
+https://yypull.cbg.cn/applive/yctv01/playlist.m3u8
 # ===== 电影轮播（vbskycn 实测可用 2026-11-29，38条）=====
 #EXTINF:-1 tvg-logo="https://live.fanmingming.com/tv/功夫电影.png" group-title="电影轮播",功夫电影
 https://live.metshop.top/huya/11352941

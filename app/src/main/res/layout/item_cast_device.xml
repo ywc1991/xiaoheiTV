@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 投屏设备行：和频道行同样的高度与字号，焦点描边由 source_line_bg 提供 -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/castDeviceText"
+    android:layout_width="wrap_content"
+    android:layout_height="@dimen/item_height"
+    android:layout_marginVertical="2dp"
+    android:background="@drawable/source_line_bg"
+    android:duplicateParentState="false"
+    android:ellipsize="end"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minWidth="240dp"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:singleLine="true"
+    android:textColor="@color/text_primary"
+    android:textSize="@dimen/text_channel"
+    tools:text="客厅电视" />

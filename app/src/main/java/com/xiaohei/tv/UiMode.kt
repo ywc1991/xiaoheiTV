@@ -22,16 +22,43 @@ object UiMode {
 
     /** 判定是否为 Android TV / 电视盒子。命中任一即可靠电视特征即判 TV。 */
     fun deviceOf(c: Context): Device {
-        // 1) Leanback 系统（原生 Android TV）直接判 TV
         val pm = c.packageManager
+        // 1) Leanback 系统（原生 Android TV）直接判 TV
         if (pm.hasSystemFeature("android.software.leanback")) return Device.TV
-        // 2) 无触摸 + 有物理方向键 = 电视/盒子（手机都有触摸屏）
+        // 2) 电视硬件类型。海信 Vidaa、TCL、创维等国产电视没有 leanback，但普遍声明这个 feature；
+        //    手机绝不会声明它，是区分「国产智能电视 vs 手机」最可靠的一条。
+        if (pm.hasSystemFeature("android.hardware.type.television")) return Device.TV
+        // 3) 无触摸 + 有物理方向键 = 电视/盒子（手机都有触摸屏）
         if (!pm.hasSystemFeature("android.hardware.touchscreen") &&
             pm.hasSystemFeature("android.hardware.keyboard")) return Device.TV
-        // 3) 大屏且非手持：sw>=600dp 且 24h 未充电也无所谓，这里只取屏幕尺寸特征
+        // 4) 大屏且非手持：sw>=600dp 且 24h 未充电也无所谓，这里只取屏幕尺寸特征
         val swDp = c.resources.configuration.smallestScreenWidthDp
         if (swDp >= 600) return Device.TV
+        // 5) 系统构建标记含 tv（部分厂商上面几条都不全，但 build 属性明确写 tv）
+        if (tvBuildCharacteristic()) return Device.TV
         return Device.PHONE
+    }
+
+    /** 读 ro.build.characteristics，命中 tv 段即电视。反射读隐藏 API，失败按「不是电视」保守处理。 */
+    private fun tvBuildCharacteristic(): Boolean = try {
+        val cls = Class.forName("android.os.SystemProperties")
+        val get = cls.getMethod("get", String::class.java)
+        val value = get.invoke(null, "ro.build.characteristics") as? String ?: ""
+        value.split(',').any { it.trim().equals("tv", ignoreCase = true) }
+    } catch (t: Throwable) {
+        false
+    }
+
+    /** 判定依据摘要，写进启动日志，遇到误判能直接看出命中了哪条。 */
+    fun deviceReason(c: Context): String {
+        val pm = c.packageManager
+        val features = ArrayList<String>()
+        if (pm.hasSystemFeature("android.software.leanback")) features += "leanback"
+        if (pm.hasSystemFeature("android.hardware.type.television")) features += "type.television"
+        if (pm.hasSystemFeature("android.hardware.touchscreen")) features += "touchscreen"
+        if (pm.hasSystemFeature("android.hardware.keyboard")) features += "keyboard"
+        return "features=[${features.joinToString(",")}] sw=${c.resources.configuration.smallestScreenWidthDp}" +
+            " tvBuild=${tvBuildCharacteristic()} device=${deviceOf(c)}"
     }
 
     fun isPhone(c: Context): Boolean = deviceOf(c) == Device.PHONE
