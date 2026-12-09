@@ -80,4 +80,46 @@ class HarmonyCompatTest {
         )
         assertFalse(d.harmony)
     }
+
+    // ==================== 卓易通容器识别 ====================
+
+    @Test
+    fun `卓易通应用商店安装的包能识别`() {
+        assertTrue(HarmonyCompat.detectZhuoyi("com.zhuoyi.appstore.lite", "", emptyMap()))
+    }
+
+    @Test
+    fun `文件互传侧载的包靠 cgroup 里的 iSulad 标识识别`() {
+        // 侧载时安装器可能是系统包，不能只看安装来源
+        assertFalse(HarmonyCompat.detectZhuoyi("com.android.packageinstaller", "", emptyMap()))
+        assertTrue(
+            HarmonyCompat.detectZhuoyi(
+                "com.android.packageinstaller",
+                "0::/isulad/3d91f0c8b1a7/rootfs\n",
+                emptyMap()
+            )
+        )
+    }
+
+    @Test
+    fun `普通安卓设备的 cgroup 不能误判为卓易通`() {
+        val cg = "0::/\n1:name=systemd:/init.scope\n2:memory:/system.slice/package32.service"
+        assertFalse(HarmonyCompat.detectZhuoyi("com.miui.packageinstaller", cg, emptyMap()))
+    }
+
+    @Test
+    fun `属性里的 droi 特征也能识别`() {
+        assertTrue(
+            HarmonyCompat.detectZhuoyi(
+                null,
+                "",
+                mapOf("ro.build.characteristics" to "default,droi-container")
+            )
+        )
+    }
+
+    @Test
+    fun `三条线索全读不到时保守判否`() {
+        assertFalse(HarmonyCompat.detectZhuoyi(null, "", emptyMap()))
+    }
 }

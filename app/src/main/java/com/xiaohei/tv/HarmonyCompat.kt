@@ -1,6 +1,8 @@
 package com.xiaohei.tv
 
+import android.content.Context
 import android.os.Build
+import java.io.File
 
 /**
  * 鸿蒙（HarmonyOS）识别与兼容开关。
@@ -140,4 +142,101 @@ object HarmonyCompat {
     } else {
         "harmony=no"
     }
+
+    // ==================== 卓易通（纯血鸿蒙的安卓容器） ====================
+
+    /**
+     * 卓易通的安装器包名。它能识别"从卓易通应用商店装进来的"应用；
+     * 走「文件互传 / 文件管理 → 用卓易通打开」侧载的包安装器可能是系统包，
+     * 所以不能只看这一条，必须配合 cgroup。
+     */
+    private val ZHUOYI_INSTALLERS = listOf(
+        "com.zhuoyi.appstore.lite", // 华为应用市场的卓易通鸿蒙版
+        "com.zhuoyi.appstore",      // 部分版本
+        "com.droi.tong",            // 卓易通企业版
+        "com.droi.sys"              // 容器内的包管理/安装服务
+    )
+
+    /** iSulad 是卓易通底层的容器引擎，cgroup 里会带这些字样 */
+    private val ZHUOYI_CGROUP_MARKS = listOf("isulad", "zhuoyi", "droi")
+
+    /** 容器偶尔会把宿主特征透传到属性里，作为兜底证据 */
+    private val ZHUOYI_PROP_KEYS = listOf(
+        "ro.build.characteristics",
+        "hw_sc.build.os.name",
+        "ro.hardware.harmony",
+        "persist.sys.droi.version"
+    )
+
+    /**
+     * 纯函数：给安装器包名 + /proc/self/cgroup 内容 + 系统属性，判断是否跑在卓易通容器里。
+     * 抽出来是为了能在 JVM 单测里钉死，真机上读 cgroup / 隐藏 API 在 CI 里跑不起来。
+     *
+     * 三条证据任意命中即判 true；全部读不到（权限限制）时保守返回 false，
+     * 走的还是原来的安卓/鸿蒙路径，不会因为识别失败而让普通设备行为变化。
+     */
+    fun detectZhuoyi(
+        installer: String?,
+        cgroupText: String,
+        props: Map<String, String>
+    ): Boolean {
+        if (!installer.isNullOrBlank() &&
+            ZHUOYI_INSTALLERS.any { installer.equals(it, ignoreCase = true) }
+        ) return true
+
+        val cg = cgroupText.lowercase()
+        if (ZHUOYI_CGROUP_MARKS.any { cg.contains(it) }) return true
+
+        for (k in ZHUOYI_PROP_KEYS) {
+            val v = props[k]?.lowercase().orEmpty()
+            if (v.contains("droi") || v.contains("zhuoyi") || v.contains("harmony")) return true
+        }
+        return false
+    }
+
+    @Volatile
+    private var zhuoyiCached: Boolean? = null
+
+    /** 是否在卓易通容器里。结果缓存，识别失败一律按 false 处理。 */
+    fun isZhuoyiContainer(context: Context): Boolean {
+        zhuoyiCached?.let { return it }
+        val result = runCatching {
+            val app = context.applicationContext
+            val installer = runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    app.packageManager.getInstallSourceInfo(app.packageName).installingPackageName
+                } else {
+                    @Suppress("DEPRECATION")
+                    app.packageManager.getInstallerPackageName(app.packageName)
+                }
+            }.getOrNull()
+            // 容器内能看到卓易通自身的包（manifest 的 <queries> 已声明可见性），
+            // 这是侧载安装包最稳的一条辅助证据；读不到就跳过，不影响主判定。
+            val containerAppVisible = ZHUOYI_INSTALLERS.any { pkg ->
+                runCatching { app.packageManager.getPackageInfo(pkg, 0) }.isSuccess
+            }
+            if (containerAppVisible) return@runCatching true
+
+            val cgroup = runCatching {
+                File("/proc/self/cgroup").bufferedReader().use { it.readText() }
+            }.getOrDefault("")
+            val props = HashMap<String, String>(ZHUOYI_PROP_KEYS.size)
+            systemProperties?.let { get ->
+                for (k in ZHUOYI_PROP_KEYS) {
+                    runCatching { get.invoke(null, k) as? String }
+                        .getOrNull()?.takeIf { it.isNotBlank() }?.let { props[k] = it }
+                }
+            }
+            detectZhuoyi(installer, cgroup, props)
+        }.getOrDefault(false)
+        zhuoyiCached = result
+        return result
+    }
+
+    /**
+     * 卓易通里 MediaCodec 能力残缺（Android 16 容器 + 无厂商 HAL），
+     * 硬解很难稳定处理 mp2 / ac3 这类冷门编码。
+     * 这里只打开"FFmpeg 音频软解优先"，不动视频路径，也不动其它任何设备。
+     */
+    fun preferSoftAudio(context: Context): Boolean = isZhuoyiContainer(context)
 }

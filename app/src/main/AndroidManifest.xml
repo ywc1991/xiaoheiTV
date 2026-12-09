@@ -24,6 +24,10 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="application/vnd.android.package-archive" />
         </intent>
+        <!-- 纯血鸿蒙的卓易通容器：应用内更新时需要看见容器安装器 -->
+        <package android:name="com.zhuoyi.appstore.lite" />
+        <package android:name="com.droi.sys" />
+        <package android:name="com.droi.tong" />
     </queries>
 
     <application

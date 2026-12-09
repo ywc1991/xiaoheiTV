@@ -27,10 +27,11 @@ android {
         // 82：3.2.0 发版——频道扩充至 545、体育/地方台/央视线路排序、分组顺序调整
         // 83：3.2.1 发版——合入 FFmpeg 音频软解扩展，修复部分设备（手机/荣耀智慧屏）
         //     播 MPEG-1/2 Audio(mp2) 频道（广东体育/广东珠江等）有画面无声音的问题
+        // 84：3.2.2 —— 新增 ViuTV、ViuTVsix 两个香港频道（港澳台分组）
         // 同版本覆盖安装时部分 ROM 会重置应用数据（导致授权标记丢失）。
         // 每次发新包都递增 versionCode，让系统按「升级」处理、保留数据。
-        versionCode = 83
-        versionName = "3.2.1"
+        versionCode = 84
+        versionName = "3.2.2"
         // 4.4 没有原生 multidex（只有 5.0+ 才有），方法数超 64K 必须靠支持库
         multiDexEnabled = true
         // 捕获器在 MultiDex.install 之前就要用，必须留在主 dex

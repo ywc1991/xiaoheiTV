@@ -488,6 +488,9 @@ class MainActivity : Activity() {
     /** 设备画像判定的保守档：老电视 / 小内存 / 少硬解，少开一路预播并关掉异步解码队列 */
     private var conservative = false
 
+    /** 是否跑在纯血鸿蒙的卓易通安卓容器里（iSulad），只影响解码兜底策略 */
+    private var zhuoyi = false
+
     /**
      * 是否强制「同步解码队列」。
      * 取值 = 保守档 || 鸿蒙。安卓设备上它就等于 [conservative]，与改动前完全一致；
@@ -527,12 +530,14 @@ class MainActivity : Activity() {
         }
         CrashGuard.notePhase("onCreate")
         conservative = DeviceProfile.isConservative(this)
+        zhuoyi = HarmonyCompat.isZhuoyiContainer(this)
         // 鸿蒙设备额外关异步解码队列；安卓设备这里是 false，行为与改动前一致。
+        // 卓易通容器同样关掉（Android 16 容器里 MediaCodec 队列实现更脆弱）。
         // 诊断项里手动「强制标准」（forced=0）时也一并关掉，与「恢复全速」的既有语义对齐。
         forceSyncCodec = conservative ||
-            (HarmonyCompat.needsSyncCodec && DeviceProfile.forced(this) != 0)
+            ((HarmonyCompat.needsSyncCodec || zhuoyi) && DeviceProfile.forced(this) != 0)
         isPhone = UiMode.isPhone(this)
-        Log.i("XiaoHeiTV", "device ${DeviceProfile.summary(this)} phone=$isPhone ${UiMode.deviceReason(this)} ${HarmonyCompat.summary()} syncCodec=$forceSyncCodec")
+        Log.i("XiaoHeiTV", "device ${DeviceProfile.summary(this)} phone=$isPhone ${UiMode.deviceReason(this)} ${HarmonyCompat.summary()} zhuoyi=$zhuoyi syncCodec=$forceSyncCodec")
         // 网络速度自适应：先建共享带宽估计器，后面所有播放器的拉流字节都计入它。
         // 必须在任何 prepare 之前——估计器没有数据时会按快网档处理（=v2.18.1 行为）。
         NetProbe.init(this)
@@ -1032,12 +1037,19 @@ class MainActivity : Activity() {
                 // 环球电视插在凤凰中文之后：前面几个是用户指定靠前的常用台，不挤占；
                 // 比放在末尾好找。央视组仍保留它，这里只是多一份展示引用。
                 // 凤凰中文下面已经接了凤凰资讯时，就顺延到凤凰资讯之后，
-                // 免得把凤凰两兄弟拆开。
+                // 免得把凤凰两兄弟拆开。用户又指定 ViuTV/ViuTVsix 放在凤凰资讯正下方，
+                // 所以插入点要越过紧跟在锚点后的这两个台，保持「凤凰资讯 → ViuTV → 环球电视」。
                 val mutable = list.toMutableList()
                 val anchor = mutable.indexOfFirst { it.name == "凤凰资讯" }
                     .takeIf { it >= 0 }
                     ?: mutable.indexOfFirst { it.name == "凤凰中文" }
-                mutable.addAll(if (anchor >= 0) anchor + 1 else mutable.size, cctvMirrorInHkmo)
+                if (anchor >= 0) {
+                    var at = anchor + 1
+                    while (at < mutable.size && mutable[at].name in viuNames) at++
+                    mutable.addAll(at, cctvMirrorInHkmo)
+                } else {
+                    mutable.addAll(mutable.size, cctvMirrorInHkmo)
+                }
                 list = mutable.distinctBy { it.name }
             }
             if (list.isEmpty()) continue
@@ -1901,10 +1913,14 @@ class MainActivity : Activity() {
                 // 只有硬解不支持的频道（广东体育/珠江等电信组播源）才走软解。
                 // FFmpeg so 要求 Android 5.0+，老设备维持 OFF，与引入前完全一致。
                 .setExtensionRendererMode(
-                    if (android.os.Build.VERSION.SDK_INT >= 21)
-                        DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
-                    else
+                    if (android.os.Build.VERSION.SDK_INT >= 21) {
+                        // 卓易通容器里音频优先走 FFmpeg 软解：容器 MediaCodec 解不了 mp2/ac3，
+                        // 有些版本还会"假装成功"却输出静音。其余设备维持 ON（硬解优先、软解兜底）。
+                        if (zhuoyi) DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
+                        else DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
+                    } else {
                         DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF
+                    }
                 )
                 .apply {
                     // Android 8.0/8.1（TCL TV+OS 4.0 就在此列）厂商 MediaCodec 的异步回调
@@ -4300,6 +4316,13 @@ class MainActivity : Activity() {
          * 省下的台标位正好补给频道名，整体不亏。
          */
         const val PHONE_PORTRAIT_GROUP_COLUMN_WEIGHT = 44f
+
+        /**
+         * 用户指定要排在「凤凰资讯」正下方的新增香港台。
+         * 「环球电视」是从央视镜像进港澳台的，插入点默认紧跟凤凰资讯；
+         * 遇到这两个台时要越过它们，否则会把 ViuTV 挤到环球电视下面。
+         */
+        val viuNames = setOf("ViuTV", "ViuTVsix")
 
         /** 10s：等这么久还没有曲目，就当这个台不发元数据 */
         const val NOW_PLAYING_WAIT_MS = 10_000L

@@ -182,14 +182,18 @@ class MovieActivity : Activity() {
 
     private var forceSyncCodec = false
 
+    /** 是否跑在纯血鸿蒙的卓易通容器里，策略与 MainActivity 保持一致 */
+    private var zhuoyi = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_movie)
         startedAt = android.os.SystemClock.uptimeMillis()
         store = MovieStore(this)
 
+        zhuoyi = HarmonyCompat.isZhuoyiContainer(this)
         forceSyncCodec = DeviceProfile.isConservative(this) ||
-            (HarmonyCompat.needsSyncCodec && DeviceProfile.forced(this) != 0)
+            ((HarmonyCompat.needsSyncCodec || zhuoyi) && DeviceProfile.forced(this) != 0)
 
         bindViews()
         wireBrowse()
@@ -882,10 +886,15 @@ class MovieActivity : Activity() {
                     .setEnableDecoderFallback(true)
                     // 音频软解兜底，与 MainActivity.newPlayer 一致（需 Android 5.0+）
                     .setExtensionRendererMode(
-                        if (android.os.Build.VERSION.SDK_INT >= 21)
-                            androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
-                        else
+                        if (android.os.Build.VERSION.SDK_INT >= 21) {
+                            // 卓易通容器：音频FFmpeg软解优先，避免容器MediaCodec 假成功真静音
+                            if (zhuoyi)
+                                androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
+                            else
+                                androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
+                        } else {
                             androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF
+                        }
                     )
                     .apply { if (forceSyncCodec) forceDisableMediaCodecAsynchronousQueueing() }
             )

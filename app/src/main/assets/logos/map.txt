@@ -449,3 +449,5 @@ ESPN2=l1098.png
 ESPNU=l1099.png
 Fox Sports News=l1100.png
 beIN SPORTS XTRA=l1101.png
+ViuTV=l1105.png
+ViuTVsix=l1106.png

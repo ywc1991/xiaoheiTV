@@ -50,7 +50,11 @@ object UpdateChecker {
         "com.miui.packageinstaller",           // 小米 / 红米
         "com.sec.android.app.packageinstaller",// 三星
         "com.coloros.packageinstaller",        // OPPO / 一加
-        "com.vivo.packageinstaller"            // vivo
+        "com.vivo.packageinstaller",           // vivo
+        // 纯血鸿蒙 5/7 的卓易通容器：应用内升级要由容器自己的安装器接管
+        "com.zhuoyi.appstore.lite",
+        "com.droi.sys",
+        "com.droi.tong"
     )
 
     private const val APK_MIME = "application/vnd.android.package-archive"
